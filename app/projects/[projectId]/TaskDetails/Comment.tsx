@@ -13,7 +13,7 @@ import { useActivityQueries } from '@/hooks/useActivityQueries';
 import { useCommentQueries } from '@/hooks/useCommentQueries';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { cn } from '@/lib/utils';
-import { Ellipsis, Pen, Trash } from 'lucide-react';
+import { Ellipsis, Loader2, Pen, Trash } from 'lucide-react';
 import { FC, useState } from 'react';
 import {
   AlertDialog,
@@ -28,19 +28,26 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useTaskDetails } from '../Board/TaskDetailsContext';
 import { toast } from '@/components/ui/use-toast';
+import { useProjectQueries } from '@/hooks/useProjectQueries';
+import { useParams } from 'next/navigation';
 
 interface Props {
   comment: CommentResponse;
 }
 
 export const Comment: FC<Props> = ({ comment }) => {
+  const params = useParams();
   const [description, setDescription] = useState(comment.content);
   const [editable, setEditable] = useState(false);
   const { user } = useCurrentUser();
   const { selectedTask } = useTaskDetails();
-  const { updateComment, deleteComment } = useCommentQueries(
-    selectedTask?.id || ''
-  );
+  const { members } = useProjectQueries(params.projectId as string);
+  const {
+    updateComment,
+    deleteComment,
+    isUpdatingComment,
+    isDeletingComment,
+  } = useCommentQueries(selectedTask?.id || '');
   const { createActivity } = useActivityQueries(selectedTask?.id || '');
 
   const isCommentOwner = user?.id === comment.user.id;
@@ -144,9 +151,13 @@ export const Comment: FC<Props> = ({ comment }) => {
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
                       onClick={handleDeleteComment}
+                      disabled={isDeletingComment}
                       className="bg-red-500 hover:bg-red-600"
                     >
-                      Delete
+                      {isDeletingComment && (
+                        <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                      )}
+                      {isDeletingComment ? 'Deleting...' : 'Delete'}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -164,12 +175,14 @@ export const Comment: FC<Props> = ({ comment }) => {
                 content={description}
                 onChange={setDescription}
                 isEditable={editable}
+                users={members || []}
               />
             </div>
             <div className="flex items-center justify-end space-x-3 pt-2">
               <Button
                 className={cn(secondaryBtnStyles, 'h-8')}
                 onClick={handleCancel}
+                disabled={isUpdatingComment}
               >
                 Cancel
               </Button>
@@ -177,10 +190,15 @@ export const Comment: FC<Props> = ({ comment }) => {
                 className={cn(successBtnStyles, 'h-8')}
                 onClick={handleUpdateComment}
                 disabled={
-                  !description.trim() || description === comment.content
+                  isUpdatingComment ||
+                  !description.trim() ||
+                  description === comment.content
                 }
               >
-                Update Comment
+                {isUpdatingComment && (
+                  <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                )}
+                {isUpdatingComment ? 'Updating...' : 'Update Comment'}
               </Button>
             </div>
           </div>

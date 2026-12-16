@@ -105,9 +105,14 @@ const TextEditor = ({
   }, [editor, resetKey]);
 
   useEffect(() => {
-    editor?.setEditable(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEditable]);
+    if (editor && !isEditable && editor.getHTML() !== content) {
+      editor.commands.setContent(content || '');
+    }
+  }, [editor, content, isEditable]);
+
+  useEffect(() => {
+    editor?.setEditable(isEditable);
+  }, [editor, isEditable]);
 
   return (
     <div className="w-full">

@@ -33,31 +33,37 @@ export const Statuses = ({ projectId, items: initialItems }: Props) => {
       const { itemsToAdd, itemsToUpdate, itemsToDelete } =
         compareAndUpdateItems(items, statuses);
 
-      await Promise.all([
+      const results = await Promise.all([
         // Delete items
-        itemsToDelete.length > 0 &&
-          supabase.from('statuses').delete().in('id', itemsToDelete),
+        itemsToDelete.length > 0
+          ? supabase.from('statuses').delete().in('id', itemsToDelete)
+          : null,
 
         // Update items
-        itemsToUpdate.length > 0 &&
-          supabase.from('statuses').upsert(
-            itemsToUpdate.map((item) => ({
-              ...item,
-              project_id: projectId,
-              updated_at: new Date(),
-            }))
-          ),
+        itemsToUpdate.length > 0
+          ? supabase.from('statuses').upsert(
+              itemsToUpdate.map((item) => ({
+                ...item,
+                project_id: projectId,
+                updated_at: new Date(),
+              }))
+            )
+          : null,
 
         // Add new items
-        itemsToAdd.length > 0 &&
-          supabase.from('statuses').insert(
-            itemsToAdd.map((item) => ({
-              ...item,
-              project_id: projectId,
-              updated_at: new Date(),
-            }))
-          ),
+        itemsToAdd.length > 0
+          ? supabase.from('statuses').insert(
+              itemsToAdd.map((item) => ({
+                ...item,
+                project_id: projectId,
+                updated_at: new Date(),
+              }))
+            )
+          : null,
       ]);
+
+      const firstError = results.find((r) => r?.error)?.error;
+      if (firstError) throw firstError;
 
       setItems(statuses);
 

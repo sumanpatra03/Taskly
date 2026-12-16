@@ -6,7 +6,11 @@ export const useProjectQueries = (projectId: string) => {
   const queryClient = useQueryClient();
 
   // Fetch project tasks
-  const { data: projectTasks, refetch: refetchTasks } = useQuery({
+  const {
+    data: projectTasks,
+    isLoading: isLoadingTasks,
+    refetch: refetchTasks,
+  } = useQuery({
     queryKey: ['project-tasks', projectId],
     queryFn: () => tasks.board.getProjectTasks(projectId),
     enabled: !!projectId,
@@ -105,6 +109,7 @@ export const useProjectQueries = (projectId: string) => {
   return {
     // Data
     projectTasks,
+    isLoadingTasks,
     members,
     labels,
     statuses,

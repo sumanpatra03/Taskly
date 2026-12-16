@@ -75,12 +75,17 @@ export const InviteUsers = ({
       ].filter(Boolean);
 
       // Then search users excluding existing members, current user and creator
-      const { data, error } = await supabase
+      let query = supabase
         .from('users')
         .select('*')
         .ilike('name', `%${term}%`)
-        .not('id', 'in', `(${excludeUserIds.join(',')})`)
         .limit(5);
+
+      if (excludeUserIds.length > 0) {
+        query = query.not('id', 'in', `(${excludeUserIds.join(',')})`);
+      }
+
+      const { data, error } = await query;
 
       if (error) throw error;
       setSearchResults(data || []);
@@ -156,6 +161,8 @@ export const InviteUsers = ({
         }),
       });
       if (!res.ok) {
+        // Rollback member record if email invitation API fails
+        await supabase.from('project_members').delete().eq('id', memberRecord.id);
         const errBody = await res.json();
         console.error('Invite API error:', errBody);
         throw new Error(errBody.error || 'Failed to send invitation email');
@@ -184,7 +191,7 @@ export const InviteUsers = ({
     }
   };
 
-  if (currentUserRole !== 'admin') {
+  if (currentUserRole !== 'admin' && currentUserRole !== 'owner') {
     return null;
   }
 

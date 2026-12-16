@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { Check, X } from 'lucide-react';
-import { Dispatch, SetStateAction, useState } from 'react';
+import { Dispatch, SetStateAction, useEffect, useState } from 'react';
 
 interface Props {
   title: string;
@@ -21,10 +21,19 @@ export const EditableTitle = ({
   const [text, setText] = useState(title);
   const [isSaving, setIsSaving] = useState(false);
 
+  useEffect(() => {
+    if (!isEditing) {
+      setText(title);
+    }
+  }, [title, isEditing]);
+
   const handleSave = async () => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
     try {
       setIsSaving(true);
-      await onSave(text);
+      await onSave(trimmed);
+      setText(trimmed);
       setIsEditing(false);
     } catch (error) {
       console.error('Failed to save title:', error);

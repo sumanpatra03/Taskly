@@ -1,43 +1,5 @@
-// import { InviteUserEmail } from '@/emails/invite-user';
-// import { NextResponse } from 'next/server';
-
-// import { Resend } from 'resend';
-
-// const resend = new Resend('re_AcoVh9cJ_JjGkjgxkpGoD484sWVgangnz');
-
-// export async function POST(request: Request) {
-//   try {
-//     const { to, username, projectName, invitedByUsername, projectId, role } =
-//       await request.json();
-
-//     console.log('Sending email to:', to);
-
-//     const { data, error } = await resend.emails.send({
-//       from: 'Taskly <noreply@mrshadrack.com>',
-//       to,
-//       subject: 'Invitation to join a project',
-//       react: InviteUserEmail({
-//         username,
-//         projectName,
-//         invitedByUsername,
-//         inviteLink: `${process.env.NEXT_PUBLIC_APP_URL || request.headers.get('origin')}/invites/${projectId}?role=${role}`,
-//       }),
-//     });
-
-//     if (error) {
-//       console.error('Resend error:', JSON.stringify(error, null, 2));
-//       return NextResponse.json({ error: error.message || 'Failed to send email' }, { status: 400 });
-//     }
-
-//     console.log('Email sent successfully:', data);
-//     return NextResponse.json({ data });
-//   } catch (error) {
-//     console.error('Server error:', error);
-//     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-//   }
-// }
-
-
+import { createClient } from '@/utils/supabase/server';
+import { escapeHtml } from '@/utils/html';
 import { NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 
@@ -51,10 +13,27 @@ const transporter = nodemailer.createTransport({
 
 export async function POST(request: Request) {
   try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { to, username, projectName, invitedByUsername, projectId, role } =
       await request.json();
 
-    const inviteLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/invites/${projectId}?role=${role}`;
+    if (!to || !projectId || !role) {
+      return NextResponse.json(
+        { error: 'Missing required invitation fields' },
+        { status: 400 }
+      );
+    }
+
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const inviteLink = `${baseUrl}/invites/${encodeURIComponent(projectId)}?role=${encodeURIComponent(role)}`;
 
     const isMockMode =
       !process.env.GMAIL_USER ||
@@ -62,27 +41,31 @@ export async function POST(request: Request) {
       process.env.GMAIL_APP_PASSWORD === 'your_16_char_app_password';
 
     if (isMockMode) {
- 
       return NextResponse.json({ success: true, mocked: true });
     }
+
+    const safeUsername = escapeHtml(String(username || 'there'));
+    const safeProject = escapeHtml(String(projectName || 'a project'));
+    const safeInviter = escapeHtml(String(invitedByUsername || 'A teammate'));
+    const safeLink = escapeHtml(inviteLink);
 
     await transporter.sendMail({
       from: `Taskly <${process.env.GMAIL_USER}>`,
       to,
-      subject: `You've been invited to join ${projectName} on Taskly`,
+      subject: `You've been invited to join ${projectName || 'a project'} on Taskly`,
       html: `
         <div style="font-family:sans-serif;max-width:465px;margin:40px auto;border:1px solid #eaeaea;border-radius:4px;padding:20px">
           <h1 style="font-size:24px;font-weight:400;text-align:center">
-            Join <strong>${projectName}</strong> on <strong>Taskly</strong>
+            Join <strong>${safeProject}</strong> on <strong>Taskly</strong>
           </h1>
-          <p>Hello ${username},</p>
-          <p><strong>${invitedByUsername}</strong> has invited you to the <strong>${projectName}</strong> project on <strong>Taskly</strong>.</p>
+          <p>Hello ${safeUsername},</p>
+          <p><strong>${safeInviter}</strong> has invited you to the <strong>${safeProject}</strong> project on <strong>Taskly</strong>.</p>
           <div style="text-align:center;margin:32px 0">
-            <a href="${inviteLink}" style="background-color:rgb(34,197,94);border-radius:4px;color:white;font-size:12px;font-weight:600;text-decoration:none;padding:12px 20px">
+            <a href="${safeLink}" style="background-color:rgb(34,197,94);border-radius:4px;color:white;font-size:12px;font-weight:600;text-decoration:none;padding:12px 20px">
               Accept Invite
             </a>
           </div>
-          <p>Or copy this URL: <a href="${inviteLink}">${inviteLink}</a></p>
+          <p>Or copy this URL: <a href="${safeLink}">${safeLink}</a></p>
           <p style="color:#666;font-size:12px">Team at Taskly</p>
         </div>
       `,
@@ -100,4 +83,3 @@ export async function POST(request: Request) {
     );
   }
 }
-

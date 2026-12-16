@@ -15,17 +15,20 @@ import { useActivityQueries } from '@/hooks/useActivityQueries';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useProjectQueries } from '@/hooks/useProjectQueries';
 import { useTaskQueries } from '@/hooks/useTaskQueries';
-import { Settings } from 'lucide-react';
+import { Loader2, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useTaskDetails } from '../Board/TaskDetailsContext';
+import { toast } from '@/components/ui/use-toast';
 
 export const TaskLabels = () => {
   const params = useParams();
   const { selectedTask, updateTaskLabels } = useTaskDetails();
   const { labels } = useProjectQueries(params.projectId as string);
-  const { task, updateLabels } = useTaskQueries(selectedTask?.id || '');
+  const { task, updateLabels, isUpdatingLabels } = useTaskQueries(
+    selectedTask?.id || ''
+  );
   const { createActivities } = useActivityQueries(selectedTask?.id || '');
   const { user } = useCurrentUser();
   const [filter, setFilter] = useState('');
@@ -51,10 +54,12 @@ export const TaskLabels = () => {
   };
 
   const handlePopoverOpenChange = async (open: boolean) => {
+    const sortedSelected = [...selectedLabels].sort();
+    const sortedCurrent = [...(task?.labels?.map((l) => l.id) || [])].sort();
+
     if (
       !open &&
-      JSON.stringify(selectedLabels.sort()) !==
-        JSON.stringify(task?.labels?.map((label) => label.id).sort())
+      JSON.stringify(sortedSelected) !== JSON.stringify(sortedCurrent)
     ) {
       const currentLabels = task?.labels?.map((label) => label.id) || [];
       const newLabels = selectedLabels;
@@ -65,8 +70,18 @@ export const TaskLabels = () => {
         (id) => !newLabels.includes(id)
       );
 
-      // Update the labels first
-      await updateLabels(selectedLabels);
+      try {
+        // Update the labels first
+        await updateLabels(selectedLabels);
+      } catch {
+        setSelectedLabels(currentLabels);
+        toast({
+          title: 'Failed to update labels',
+          variant: 'destructive',
+        });
+        setIsOpen(open);
+        return;
+      }
 
       // Create activities for both additions and removals
       const activities: {
@@ -125,7 +140,10 @@ export const TaskLabels = () => {
   return (
     <>
       <div className="flex justify-between items-center text-gray-500 pt-4">
-        <span className="text-xs">Labels</span>
+        <span className="text-xs flex items-center gap-1.5">
+          Labels
+          {isUpdatingLabels && <Loader2 className="w-3 h-3 animate-spin" />}
+        </span>
         <Popover open={isOpen} onOpenChange={handlePopoverOpenChange}>
           <PopoverTrigger>
             <Settings className="w-4 h-4" />

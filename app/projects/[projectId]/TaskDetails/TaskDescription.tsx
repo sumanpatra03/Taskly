@@ -7,10 +7,11 @@ import { useTaskQueries } from '@/hooks/useTaskQueries';
 import { cn } from '@/lib/utils';
 import { formatRelativeTime } from '@/utils/date';
 import { Pen } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTaskDetails } from '../Board/TaskDetailsContext';
 import { useProjectQueries } from '@/hooks/useProjectQueries';
 import { useParams } from 'next/navigation';
+import { toast } from '@/components/ui/use-toast';
 
 export const TaskDescription = () => {
   const params = useParams();
@@ -21,6 +22,12 @@ export const TaskDescription = () => {
   const [editable, setEditable] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
+  useEffect(() => {
+    if (!editable) {
+      setDescription(task?.description || '');
+    }
+  }, [task?.description, editable]);
+
   const handleSave = async () => {
     if (!selectedTask?.id) return;
     try {
@@ -29,6 +36,10 @@ export const TaskDescription = () => {
       setEditable(false);
     } catch (error) {
       console.error('Failed to save description:', error);
+      toast({
+        title: 'Failed to save description',
+        variant: 'destructive',
+      });
     } finally {
       setIsSaving(false);
     }
@@ -51,7 +62,11 @@ export const TaskDescription = () => {
             links={task?.creator?.links}
           />
           <span className="text-gray-500 text-xs">
-            opened {formatRelativeTime(task?.created_at!)}
+            {task?.created_at || selectedTask?.created_at
+              ? `opened ${formatRelativeTime(
+                  (task?.created_at || selectedTask?.created_at)!
+                )}`
+              : ''}
           </span>
         </div>
         <Button

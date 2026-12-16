@@ -49,14 +49,12 @@ export const auth = {
       throw new Error('Failed to create user account');
     }
 
-    // Step 3: Only proceed with profile creation for new signups
-    if (data.user.identities?.length === 0) {
+    // Step 3: Capture profile details when a session is immediately active
+    if (data.session && data.user) {
       try {
         await users.captureUserDetails(data.user);
       } catch (profileError) {
-        // If profile creation fails, clean up the auth user
-        await supabase.auth.admin.deleteUser(data.user.id);
-        throw profileError;
+        console.error('Error capturing user details on signup:', profileError);
       }
     }
 
@@ -83,7 +81,7 @@ export const auth = {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: `${location.origin}/auth/callback?next=${nextUrl || '/'}`,
+        redirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(nextUrl || '/')}`,
       },
     });
     if (error) throw error;

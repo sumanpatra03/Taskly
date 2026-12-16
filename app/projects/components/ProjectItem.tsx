@@ -120,7 +120,7 @@ export const ProjectItem = ({
 
         {/* Dropdown Menu actions */}
         {can(ProjectAction.CLOSE_PROJECT) && (
-          <div className="shrink-0 relative z-10 p-0.5 hover:bg-slate-100 dark:hover:bg-slate-850 rounded-lg transition-colors">
+          <div className="shrink-0 relative z-10 p-0.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
             <ProjectActions
               project={project}
               tab={tab}

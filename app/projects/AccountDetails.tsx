@@ -102,7 +102,7 @@ export const AccountDetails = ({ initialData }: AccountDetailsProps) => {
                 setFormData((prev) => ({ ...prev, name: e.target.value }))
               }
               placeholder="Your name"
-              className="h-8.5 text-xs mt-1 bg-white dark:bg-slate-950"
+              className="h-9 text-xs mt-1 bg-white dark:bg-slate-950"
             />
           </div>
 
@@ -129,19 +129,19 @@ export const AccountDetails = ({ initialData }: AccountDetailsProps) => {
                   placeholder="Label"
                   value={link.label}
                   onChange={(e) => updateLink(index, 'label', e.target.value)}
-                  className="w-[100px] h-8.5 text-xs bg-white dark:bg-slate-950"
+                  className="w-[100px] h-9 text-xs bg-white dark:bg-slate-950"
                 />
                 <Input
                   placeholder="URL"
                   value={link.url}
                   onChange={(e) => updateLink(index, 'url', e.target.value)}
-                  className="h-8.5 text-xs bg-white dark:bg-slate-950"
+                  className="h-9 text-xs bg-white dark:bg-slate-950"
                 />
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => removeLink(index)}
-                  className="text-red-500 hover:text-red-600 h-8.5 w-8.5 p-0"
+                  className="text-red-500 hover:text-red-600 h-9 w-9 p-0"
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -187,7 +187,7 @@ export const AccountDetails = ({ initialData }: AccountDetailsProps) => {
           </div>
           
           {userData.description && (
-            <p className="text-xs text-slate-650 dark:text-slate-350 leading-relaxed bg-slate-50/50 dark:bg-slate-950/20 p-2.5 rounded-lg border border-slate-100 dark:border-slate-850/40">
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50/50 dark:bg-slate-950/20 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800/40">
               {userData.description}
             </p>
           )}
@@ -202,7 +202,7 @@ export const AccountDetails = ({ initialData }: AccountDetailsProps) => {
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-850 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/40 dark:border-slate-800/40 transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/40 dark:border-slate-800/40 transition-colors"
                   >
                     <LinkIcon className="w-3 h-3 text-slate-400" />
                     <span>{link.label}</span>
@@ -215,7 +215,7 @@ export const AccountDetails = ({ initialData }: AccountDetailsProps) => {
 
           <Button
             onClick={() => setIsEditing(true)}
-            className={cn(secondaryBtnStyles, 'w-full h-8.5 text-xs font-semibold mt-2')}
+            className={cn(secondaryBtnStyles, 'w-full h-9 text-xs font-semibold mt-2')}
           >
             Edit Profile
           </Button>

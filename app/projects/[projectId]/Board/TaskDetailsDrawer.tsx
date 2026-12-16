@@ -10,6 +10,7 @@ import {
 import { TaskDetails } from '../TaskDetails';
 import { HeaderSection } from '../TaskDetails/HeaderSection';
 import { useTaskDetails } from './TaskDetailsContext';
+import { IssueTypeIcon } from '@/components/IssueTypeIcon';
 
 export const TaskDetailsDrawer = () => {
   const {
@@ -38,13 +39,19 @@ export const TaskDetailsDrawer = () => {
               }
             />
           </SheetTitle>
-          <SheetDescription className="text-left" asChild>
-            <Badge
-              variant="outline"
-              className="text-[11px] text-gray-500 dark:text-gray-600 w-fit"
-            >
-              {projectName}
-            </Badge>
+          <SheetDescription className="text-left flex items-center gap-2" asChild>
+            <div className="flex items-center gap-2">
+              <Badge
+                variant="outline"
+                className="text-[11px] text-gray-500 dark:text-gray-400 w-fit"
+              >
+                {projectName}
+              </Badge>
+              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded border bg-muted/40 text-[11px] font-mono text-muted-foreground">
+                <IssueTypeIcon type={selectedTask.issue_type} />
+                <span>{selectedTask.issue_key || 'TASK'}</span>
+              </div>
+            </div>
           </SheetDescription>
         </SheetHeader>
         <Separator />

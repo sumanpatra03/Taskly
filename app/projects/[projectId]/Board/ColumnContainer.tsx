@@ -32,6 +32,8 @@ interface Props {
   column: IStatus;
   tasks: ITaskWithOptions[];
   projectName: string;
+  defaultSprintId?: string | null;
+  blockedTaskIds?: Set<string>;
   isOver: boolean;
   can?: (action: ProjectAction) => boolean;
   onTaskCreated?: (task: ITaskWithOptions) => void;
@@ -47,6 +49,8 @@ export const ColumnContainer = ({
   column,
   tasks: columnTasks,
   projectName,
+  defaultSprintId = null,
+  blockedTaskIds,
   isOver,
   can,
   onTaskCreated,
@@ -90,6 +94,7 @@ export const ColumnContainer = ({
       const task = await taskUtils.create({
         project_id: projectId,
         status_id: column.id,
+        sprint_id: defaultSprintId,
         title: inputValue.trim(),
         description: '',
         created_by: user.id,
@@ -201,52 +206,55 @@ export const ColumnContainer = ({
               item={item}
               projectName={projectName}
               index={index}
+              isBlocked={!!item.id && !!blockedTaskIds?.has(item.id)}
             />
           ))}
         </div>
       </SortableContext>
 
       {/* Add Task Section */}
-      <div className="p-2 dark:border-gray-800">
-        {showInput ? (
-          <div className="flex gap-2">
-            <Input
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Enter task title..."
-              className="h-8"
-              autoFocus
-              disabled={isCreating}
-            />
+      {can?.(ProjectAction.CREATE_TASKS) && (
+        <div className="p-2 dark:border-gray-800">
+          {showInput ? (
+            <div className="flex gap-2">
+              <Input
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Enter task title..."
+                className="h-8"
+                autoFocus
+                disabled={isCreating}
+              />
+              <Button
+                onClick={handleAddItem}
+                className={cn(successBtnStyles, 'h-8 px-3')}
+                disabled={!inputValue.trim() || isCreating}
+              >
+                {isCreating ? 'Adding...' : 'Add'}
+              </Button>
+              <Button
+                onClick={() => {
+                  setShowInput(false);
+                  setInputValue('');
+                }}
+                variant="ghost"
+                className="h-8 w-8 p-0"
+                disabled={isCreating}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          ) : (
             <Button
-              onClick={handleAddItem}
-              className={cn(successBtnStyles, 'h-8 px-3')}
-              disabled={!inputValue.trim() || isCreating}
+              onClick={() => setShowInput(true)}
+              className="w-full h-8 bg-transparent text-gray-500 hover:bg-gray-200 hover:dark:bg-gray-900 dark:text-gray-400 flex justify-start"
             >
-              {isCreating ? 'Adding...' : 'Add'}
+              <Plus className="w-4 h-4 mr-2" /> Add item
             </Button>
-            <Button
-              onClick={() => {
-                setShowInput(false);
-                setInputValue('');
-              }}
-              variant="ghost"
-              className="h-8 w-8 p-0"
-              disabled={isCreating}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-        ) : (
-          <Button
-            onClick={() => setShowInput(true)}
-            className="w-full h-8 bg-transparent text-gray-500 hover:bg-gray-200 hover:dark:bg-gray-900 dark:text-gray-400 flex justify-start"
-          >
-            <Plus className="w-4 h-4 mr-2" /> Add item
-          </Button>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

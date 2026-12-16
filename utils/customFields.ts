@@ -53,6 +53,18 @@ export const customFields = {
     return data as ITaskCustomFieldValue[];
   },
 
+  // Get all custom field values for a list of tasks (used in List/Table view)
+  getProjectFieldValues: async (taskIds: string[]) => {
+    if (taskIds.length === 0) return [] as ITaskCustomFieldValue[];
+    const { data, error } = await supabase
+      .from('task_custom_field_values')
+      .select('*')
+      .in('task_id', taskIds);
+
+    if (error) throw error;
+    return (data || []) as ITaskCustomFieldValue[];
+  },
+
   // Set or update a custom field value for a task
   saveFieldValue: async (taskId: string, fieldId: string, value: string | null) => {
     const { data, error } = await supabase

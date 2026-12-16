@@ -7,6 +7,7 @@ import { TaskActionsMenu } from './TaskActionsMenu';
 import { useCopyToClipboard } from '@/hooks/useCopyToClipboard';
 import { usePathname } from 'next/navigation';
 import { tasks } from '@/utils/tasks';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface Props {
   title: string;
@@ -22,6 +23,7 @@ export const HeaderSection = ({
   onTitleUpdate,
 }: Props) => {
   const pathname = usePathname();
+  const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const { isCopied, handleCopy } = useCopyToClipboard();
 
@@ -32,6 +34,8 @@ export const HeaderSection = ({
 
   const handleSaveTitle = async (newTitle: string) => {
     await tasks.details.update(taskId, { title: newTitle });
+    queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+    queryClient.invalidateQueries({ queryKey: ['project-tasks'] });
     onTitleUpdate?.(newTitle);
   };
 

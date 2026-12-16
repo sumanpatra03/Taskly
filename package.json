@@ -7,7 +7,7 @@
     "dev:turbo": "next dev --turbo",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint app components hooks utils stores",
     "email:dev": "email dev",
     "email:build": "email build",
     "email:export": "email export"

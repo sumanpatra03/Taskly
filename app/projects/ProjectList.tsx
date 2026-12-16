@@ -35,7 +35,7 @@ export const ProjectList = ({
         sortOrder={sortOrder}
         onSort={onSort}
       />
-      <div className="bg-white dark:bg-slate-900/30 rounded-2xl border border-slate-200/60 dark:border-slate-800/60 divide-y divide-slate-100 dark:divide-slate-850/40 overflow-hidden shadow-[0_4px_24px_-10px_rgba(0,0,0,0.03)] backdrop-blur-md">
+      <div className="bg-white dark:bg-slate-900/30 rounded-2xl border border-slate-200/60 dark:border-slate-800/60 divide-y divide-slate-100 dark:divide-slate-800/40 overflow-hidden shadow-[0_4px_24px_-10px_rgba(0,0,0,0.03)] backdrop-blur-md">
         {projects.map((project) => (
           <ProjectItem
             key={project.id}

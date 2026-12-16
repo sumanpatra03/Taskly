@@ -17,7 +17,10 @@ export default async function InvitePage({ params, searchParams }: Props) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect(`/login?next=/invites/${projectId}?role=${role}`);
+    const nextUrl = role
+      ? `/invites/${projectId}?role=${role}`
+      : `/invites/${projectId}`;
+    redirect(`/login?next=${encodeURIComponent(nextUrl)}`);
   }
 
   // Check if user has been invited

@@ -48,12 +48,13 @@ export const useAccessStore = create<AccessState>((set, get) => ({
       .eq('id', projectId)
       .maybeSingle();
 
-    // Get member role
+    // Get member role (only accepted invitations grant permissions)
     const { data: member, error: memberError } = await supabase
       .from('project_members')
       .select('role')
       .eq('project_id', projectId)
       .eq('user_id', session.user.id)
+      .eq('invitationStatus', 'accepted')
       .maybeSingle();
 
     if (memberError) {

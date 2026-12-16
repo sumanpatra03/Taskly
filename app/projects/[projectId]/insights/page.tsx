@@ -36,7 +36,10 @@ export default async function InsightsPage({ params }: Props) {
       initialData={{
         tasks: tasks.map((task) => ({
           ...task,
-          labels: task.task_labels?.map((tl: any) => tl.labels.id) || [],
+          labels:
+            task.task_labels
+              ?.map((tl: any) => tl.labels?.id)
+              .filter(Boolean) || [],
           task_labels: null,
         })),
         statuses,

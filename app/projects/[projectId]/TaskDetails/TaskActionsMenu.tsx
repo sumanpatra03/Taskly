@@ -11,7 +11,7 @@ import { useProjectQueries } from '@/hooks/useProjectQueries';
 import { useTaskQueries } from '@/hooks/useTaskQueries';
 import { Check, Copy, Ellipsis, ExternalLink, Pen, Trash } from 'lucide-react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useTaskDetails } from '../Board/TaskDetailsContext';
 
@@ -22,22 +22,35 @@ interface Props {
 export const TaskActionsMenu = ({ permalink, setIsEditing }: Props) => {
   const { isCopied, handleCopy } = useCopyToClipboard();
   const { projectId } = useParams();
-  const { selectedTask, closeDrawer } = useTaskDetails();
+  const router = useRouter();
+  const { selectedTask, isDrawerOpen, closeDrawer } = useTaskDetails();
   const { deleteTask } = useTaskQueries(selectedTask?.id || '');
   const [isDeleting, setIsDeleting] = useState(false);
   const { reloadProjectTasks } = useProjectQueries(projectId as string);
 
   const handleDelete = async () => {
     setIsDeleting(true);
-    await deleteTask();
-    await reloadProjectTasks();
-    closeDrawer();
+    try {
+      await deleteTask();
+      await reloadProjectTasks();
+      if (isDrawerOpen) {
+        closeDrawer();
+      } else {
+        router.push(`/projects/${projectId}`);
+      }
 
-    toast({
-      title: 'Task deleted',
-      description: 'The task has been deleted successfully',
-    });
-    setIsDeleting(false);
+      toast({
+        title: 'Task deleted',
+        description: 'The task has been deleted successfully',
+      });
+    } catch {
+      toast({
+        title: 'Failed to delete task',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (

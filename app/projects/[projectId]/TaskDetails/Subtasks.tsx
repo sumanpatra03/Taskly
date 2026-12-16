@@ -162,13 +162,13 @@ export const Subtasks = () => {
               handleAdd();
             }
           }}
-          className="h-8.5 text-sm"
+          className="h-9 text-sm"
         />
         <Button
           size="sm"
           onClick={handleAdd}
           disabled={!newTitle.trim()}
-          className="h-8.5 gap-1.5"
+          className="h-9 gap-1.5"
         >
           <Plus className="h-4 w-4" />
           <span>Add</span>

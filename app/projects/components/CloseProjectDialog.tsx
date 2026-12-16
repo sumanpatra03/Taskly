@@ -7,19 +7,22 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Loader2 } from 'lucide-react';
 
 interface CloseProjectDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
+  isLoading?: boolean;
 }
 
 export const CloseProjectDialog = ({
   open,
   onOpenChange,
   onConfirm,
+  isLoading = false,
 }: CloseProjectDialogProps) => (
-  <Dialog open={open} onOpenChange={onOpenChange}>
+  <Dialog open={open} onOpenChange={(v) => !isLoading && onOpenChange(v)}>
     <DialogContent>
       <DialogHeader>
         <DialogTitle>Close Project</DialogTitle>
@@ -29,11 +32,16 @@ export const CloseProjectDialog = ({
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <Button
+          variant="outline"
+          onClick={() => onOpenChange(false)}
+          disabled={isLoading}
+        >
           Cancel
         </Button>
-        <Button variant="destructive" onClick={onConfirm}>
-          Close Project
+        <Button variant="destructive" onClick={onConfirm} disabled={isLoading}>
+          {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isLoading ? 'Closing...' : 'Close Project'}
         </Button>
       </DialogFooter>
     </DialogContent>

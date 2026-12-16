@@ -26,6 +26,8 @@ CREATE TABLE IF NOT EXISTS public.projects (
     name TEXT NOT NULL,
     description TEXT,
     readme TEXT,
+    project_key TEXT,
+    issue_counter INTEGER NOT NULL DEFAULT 0,
     created_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
     closed BOOLEAN DEFAULT false NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
@@ -42,6 +44,8 @@ CREATE TABLE IF NOT EXISTS public.project_members (
     role TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'write', 'read')),
     "invitationStatus" TEXT NOT NULL CHECK ("invitationStatus" IN ('invited', 'accepted', 'declined', 'expired')),
     invited_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    joined_at TIMESTAMP WITH TIME ZONE,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
     CONSTRAINT unique_project_member UNIQUE (project_id, user_id)
 );
 
@@ -101,6 +105,19 @@ CREATE TABLE IF NOT EXISTS public.labels (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS public.sprints (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id UUID REFERENCES public.projects(id) ON DELETE CASCADE NOT NULL,
+    name TEXT NOT NULL,
+    goal TEXT,
+    status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned', 'active', 'completed')),
+    start_date TIMESTAMP WITH TIME ZONE,
+    end_date TIMESTAMP WITH TIME ZONE,
+    completed_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
 -- ------------------------------------------
 -- 8. Table: public.tasks
 -- ------------------------------------------
@@ -108,12 +125,17 @@ CREATE TABLE IF NOT EXISTS public.tasks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id UUID REFERENCES public.projects(id) ON DELETE CASCADE NOT NULL,
     status_id UUID REFERENCES public.statuses(id) ON DELETE SET NULL,
-    size_id UUID REFERENCES public.sizes(id) ON DELETE SET NULL,
-    priority_id UUID REFERENCES public.priorities(id) ON DELETE SET NULL,
+    sprint_id UUID REFERENCES public.sprints(id) ON DELETE SET NULL,
+    issue_number INTEGER,
+    issue_key TEXT,
+    issue_type TEXT NOT NULL DEFAULT 'task' CHECK (issue_type IN ('epic', 'story', 'task', 'bug')),
+    parent_task_id UUID REFERENCES public.tasks(id) ON DELETE SET NULL,
+    size UUID REFERENCES public.sizes(id) ON DELETE SET NULL,
+    priority UUID REFERENCES public.priorities(id) ON DELETE SET NULL,
     title TEXT NOT NULL,
     description TEXT,
     story_points INTEGER DEFAULT NULL,
-    creator_id UUID REFERENCES public.users(id) ON DELETE SET NULL,
+    created_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
     "startDate" TIMESTAMP WITH TIME ZONE,
     "endDate" TIMESTAMP WITH TIME ZONE,
     "statusPosition" DOUBLE PRECISION DEFAULT 0.0 NOT NULL,
@@ -140,6 +162,8 @@ CREATE TABLE IF NOT EXISTS public.subtasks (
 CREATE TABLE IF NOT EXISTS public.task_assignees (
     task_id UUID REFERENCES public.tasks(id) ON DELETE CASCADE NOT NULL,
     user_id UUID REFERENCES public.users(id) ON DELETE CASCADE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
     PRIMARY KEY (task_id, user_id)
 );
 
@@ -149,6 +173,8 @@ CREATE TABLE IF NOT EXISTS public.task_assignees (
 CREATE TABLE IF NOT EXISTS public.task_labels (
     task_id UUID REFERENCES public.tasks(id) ON DELETE CASCADE NOT NULL,
     label_id UUID REFERENCES public.labels(id) ON DELETE CASCADE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
     PRIMARY KEY (task_id, label_id)
 );
 
@@ -202,6 +228,20 @@ CREATE TABLE IF NOT EXISTS public.task_custom_field_values (
     CONSTRAINT unique_task_field UNIQUE (task_id, field_id)
 );
 
+-- ------------------------------------------
+-- 16. Table: public.task_links
+-- ------------------------------------------
+CREATE TABLE IF NOT EXISTS public.task_links (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    source_task_id UUID REFERENCES public.tasks(id) ON DELETE CASCADE NOT NULL,
+    target_task_id UUID REFERENCES public.tasks(id) ON DELETE CASCADE NOT NULL,
+    link_type TEXT NOT NULL CHECK (link_type IN ('blocks', 'relates_to', 'duplicates')),
+    created_by UUID REFERENCES public.users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    CONSTRAINT no_self_link CHECK (source_task_id <> target_task_id),
+    CONSTRAINT unique_task_link UNIQUE (source_task_id, target_task_id, link_type)
+);
+
 -- ==========================================
 -- PERFORMANCE INDEXES
 -- ==========================================
@@ -212,8 +252,15 @@ CREATE INDEX IF NOT EXISTS idx_statuses_project_id ON public.statuses(project_id
 CREATE INDEX IF NOT EXISTS idx_priorities_project_id ON public.priorities(project_id);
 CREATE INDEX IF NOT EXISTS idx_sizes_project_id ON public.sizes(project_id);
 CREATE INDEX IF NOT EXISTS idx_labels_project_id ON public.labels(project_id);
+CREATE INDEX IF NOT EXISTS idx_sprints_project_id ON public.sprints(project_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_project_id ON public.tasks(project_id);
 CREATE INDEX IF NOT EXISTS idx_tasks_status_id ON public.tasks(status_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_sprint_id ON public.tasks(sprint_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_issue_key ON public.tasks(issue_key);
+CREATE INDEX IF NOT EXISTS idx_tasks_issue_type ON public.tasks(issue_type);
+CREATE INDEX IF NOT EXISTS idx_tasks_parent_task_id ON public.tasks(parent_task_id);
+CREATE INDEX IF NOT EXISTS idx_task_links_source ON public.task_links(source_task_id);
+CREATE INDEX IF NOT EXISTS idx_task_links_target ON public.task_links(target_task_id);
 CREATE INDEX IF NOT EXISTS idx_subtasks_task_id ON public.subtasks(task_id);
 CREATE INDEX IF NOT EXISTS idx_comments_task_id ON public.comments(task_id);
 CREATE INDEX IF NOT EXISTS idx_activities_task_id ON public.activities(task_id);

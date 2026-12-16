@@ -9,6 +9,7 @@ import {
 import Link from 'next/link';
 import { createClient } from '@/utils/supabase/client';
 import type { User } from '@supabase/supabase-js';
+import { PageLoader } from '@/components/PageLoader';
 
 /* ═══════════════════ HOOKS ═══════════════════ */
 
@@ -148,12 +149,22 @@ const LandingPage: React.FC = () => {
   const typedText = useTypingEffect(['One task at a time', 'Seamless collaboration', 'Beautiful workflows', 'Powerful insights'], 90, 50, 2200);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => { setUser(session?.user ?? null); setIsLoading(false); });
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        setUser(session?.user ?? null);
+      })
+      .catch(() => {
+        setUser(null);
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => { setUser(session?.user ?? null); });
     return () => subscription.unsubscribe();
   }, [supabase.auth]);
 
-  if (isLoading) return null;
+  if (isLoading) return <PageLoader fullScreen label="Loading Taskly..." />;
 
   return (
     <div className="min-h-screen bg-background overflow-hidden">

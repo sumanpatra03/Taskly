@@ -5,6 +5,8 @@ import { useEffect } from 'react';
 import { useTaskDetails } from '../Board/TaskDetailsContext';
 import { TaskDetails } from '../TaskDetails';
 import { HeaderSection } from '../TaskDetails/HeaderSection';
+import { IssueTypeIcon } from '@/components/IssueTypeIcon';
+import { Badge } from '@/components/ui/badge';
 
 export const SingleTaskDetails = ({ task }: { task: ITaskWithOptions }) => {
   const { setSelectedTask } = useTaskDetails();
@@ -17,6 +19,15 @@ export const SingleTaskDetails = ({ task }: { task: ITaskWithOptions }) => {
 
   return (
     <div className="container py-4">
+      <div className="flex items-center gap-2 mb-1">
+        <Badge
+          variant="outline"
+          className="inline-flex items-center gap-1.5 text-[11px] font-mono"
+        >
+          <IssueTypeIcon type={task?.issue_type} />
+          <span>{task?.issue_key || 'ISSUE'}</span>
+        </Badge>
+      </div>
       <div className="flex">
         <HeaderSection
           title={task?.title || ''}

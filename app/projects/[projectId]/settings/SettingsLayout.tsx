@@ -164,14 +164,17 @@ export const SettingsLayout = ({ title, children }: Props) => {
             <SheetContent side="left" className="flex flex-col">
               <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6 ">
                 <Link
-                  href="/projects/1234"
+                  href={`/projects/${params.projectId}`}
                   className="flex items-center gap-2 font-semibold"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </Link>
                 <span className="mx-2">Settings</span>
                 {can(ProjectAction.VIEW_SETTINGS) && (
-                  <Link href="/projects/1234/insights" className="ml-auto">
+                  <Link
+                    href={`/projects/${params.projectId}/insights`}
+                    className="ml-auto"
+                  >
                     <Button
                       title="Insights"
                       variant="outline"
@@ -191,10 +194,12 @@ export const SettingsLayout = ({ title, children }: Props) => {
                   ) : can(ProjectAction.VIEW_SETTINGS) ? (
                     <Link
                       key={item.link}
-                      href={item.link}
+                      href={`/projects/${params.projectId}${item.link}`}
                       className={cn(
                         'mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-1 text-muted-foreground hover:text-foreground',
-                        pathname === item.link ? 'bg-muted' : ''
+                        pathname === `/projects/${params.projectId}${item.link}`
+                          ? 'bg-muted'
+                          : ''
                       )}
                     >
                       {item.icon}

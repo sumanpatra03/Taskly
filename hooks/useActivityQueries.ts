@@ -19,16 +19,18 @@ export const useActivityQueries = (taskId: string) => {
   });
 
   // Create a new activity
-  const { mutate: createActivity } = useMutation({
+  const { mutateAsync: createActivity } = useMutation({
     mutationFn: (newActivity: {
       task_id: string;
       user_id: string;
       content: TaskActivity;
     }) => activities.create(newActivity),
     onSuccess: (newActivity) => {
+      const targetTaskId = newActivity.task_id || taskId;
+      if (!targetTaskId) return;
       // Optimistically update the activities list
       queryClient.setQueryData<ActivityResponse[]>(
-        ['activities', taskId],
+        ['activities', targetTaskId],
         (oldActivities) => {
           if (!oldActivities) return [newActivity];
           return [newActivity, ...oldActivities];
@@ -38,7 +40,7 @@ export const useActivityQueries = (taskId: string) => {
   });
 
   // Create multiple activities at once
-  const { mutate: createActivities } = useMutation({
+  const { mutateAsync: createActivities } = useMutation({
     mutationFn: (
       newActivities: {
         task_id: string;
@@ -47,9 +49,11 @@ export const useActivityQueries = (taskId: string) => {
       }[]
     ) => activities.createMany(newActivities),
     onSuccess: (newActivities) => {
+      const targetTaskId = newActivities[0]?.task_id || taskId;
+      if (!targetTaskId) return;
       // Optimistically update the activities list
       queryClient.setQueryData<ActivityResponse[]>(
-        ['activities', taskId],
+        ['activities', targetTaskId],
         (oldActivities) => {
           if (!oldActivities) return newActivities;
           return [...newActivities, ...oldActivities];
@@ -59,7 +63,7 @@ export const useActivityQueries = (taskId: string) => {
   });
 
   // Delete an activity
-  const { mutate: deleteActivity } = useMutation({
+  const { mutateAsync: deleteActivity } = useMutation({
     mutationFn: (activityId: string) => activities.delete(activityId),
     onSuccess: (_, activityId) => {
       // Optimistically update the activities list
@@ -74,7 +78,7 @@ export const useActivityQueries = (taskId: string) => {
   });
 
   // Update an activity
-  const { mutate: updateActivity } = useMutation({
+  const { mutateAsync: updateActivity } = useMutation({
     mutationFn: ({
       activityId,
       updates,

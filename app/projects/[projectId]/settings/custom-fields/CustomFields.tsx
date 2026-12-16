@@ -151,7 +151,7 @@ export const CustomFields = ({ projectId }: Props) => {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-lg font-bold text-slate-850 dark:text-slate-100">Custom Fields</h2>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Custom Fields</h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Configure custom field schemas to assign specialized parameters on task cards.
           </p>
@@ -211,13 +211,13 @@ export const CustomFields = ({ projectId }: Props) => {
                           handleAddOption();
                         }
                       }}
-                      className="h-8.5 text-xs flex-grow"
+                      className="h-9 text-xs flex-grow"
                     />
                     <Button
                       type="button"
                       variant="outline"
                       onClick={handleAddOption}
-                      className="h-8.5 text-xs px-3"
+                      className="h-9 text-xs px-3"
                     >
                       Add
                     </Button>
@@ -228,7 +228,7 @@ export const CustomFields = ({ projectId }: Props) => {
                       <Badge
                         key={i}
                         variant="secondary"
-                        className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-600 dark:text-slate-350"
+                        className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
                       >
                         <span>{opt}</span>
                         <X
@@ -252,14 +252,14 @@ export const CustomFields = ({ projectId }: Props) => {
                 variant="outline"
                 onClick={closeModal}
                 disabled={isSubmitting}
-                className="h-8.5 text-xs"
+                className="h-9 text-xs"
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleCreate}
                 disabled={isSubmitting}
-                className={cn(primaryBtnStyles, 'h-8.5 text-xs px-4')}
+                className={cn(primaryBtnStyles, 'h-9 text-xs px-4')}
               >
                 Create Field
               </Button>
@@ -268,7 +268,7 @@ export const CustomFields = ({ projectId }: Props) => {
         </Dialog>
       </div>
 
-      <div className="bg-white dark:bg-slate-900/30 border border-slate-200/50 dark:border-slate-850/60 rounded-2xl divide-y divide-slate-100 dark:divide-slate-850/40 overflow-hidden shadow-[0_4px_24px_-10px_rgba(0,0,0,0.03)]">
+      <div className="bg-white dark:bg-slate-900/30 border border-slate-200/50 dark:border-slate-800/60 rounded-2xl divide-y divide-slate-100 dark:divide-slate-800/40 overflow-hidden shadow-[0_4px_24px_-10px_rgba(0,0,0,0.03)]">
         {isLoadingFields ? (
           <div className="p-8 text-center text-xs text-muted-foreground">
             Loading custom field definitions...
@@ -291,7 +291,7 @@ export const CustomFields = ({ projectId }: Props) => {
                   <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100">{field.name}</h4>
                   {field.type === 'select' && (
                     <p className="text-[10px] text-muted-foreground mt-0.5">
-                      Options: {field.options.join(', ')}
+                      Options: {(field.options || []).join(', ')}
                     </p>
                   )}
                 </div>

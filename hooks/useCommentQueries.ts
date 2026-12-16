@@ -19,41 +19,44 @@ export const useCommentQueries = (taskId: string) => {
   });
 
   // Create a new comment
-  const { mutate: createComment } = useMutation({
-    mutationFn: (newComment: {
-      task_id: string;
-      user_id: string;
-      content: string;
-    }) => comments.create(newComment),
-    onSuccess: (newComment) => {
-      // Optimistically update the comments list
-      queryClient.setQueryData<CommentResponse[]>(
-        ['comments', taskId],
-        (oldComments) => {
-          if (!oldComments) return [newComment];
-          return [...oldComments, newComment]; // Add to end since we show oldest first
-        }
-      );
-    },
-  });
+  const { mutateAsync: createComment, isPending: isCreatingComment } =
+    useMutation({
+      mutationFn: (newComment: {
+        task_id: string;
+        user_id: string;
+        content: string;
+      }) => comments.create(newComment),
+      onSuccess: (newComment) => {
+        // Optimistically update the comments list
+        queryClient.setQueryData<CommentResponse[]>(
+          ['comments', taskId],
+          (oldComments) => {
+            if (!oldComments) return [newComment];
+            return [...oldComments, newComment]; // Add to end since we show oldest first
+          }
+        );
+      },
+    });
 
   // Delete a comment
-  const { mutate: deleteComment } = useMutation({
-    mutationFn: (commentId: string) => comments.delete(commentId),
-    onSuccess: (_, commentId) => {
-      // Optimistically update the comments list
-      queryClient.setQueryData<CommentResponse[]>(
-        ['comments', taskId],
-        (oldComments) => {
-          if (!oldComments) return [];
-          return oldComments.filter((comment) => comment.id !== commentId);
-        }
-      );
-    },
-  });
+  const { mutateAsync: deleteComment, isPending: isDeletingComment } =
+    useMutation({
+      mutationFn: (commentId: string) => comments.delete(commentId),
+      onSuccess: (_, commentId) => {
+        // Optimistically update the comments list
+        queryClient.setQueryData<CommentResponse[]>(
+          ['comments', taskId],
+          (oldComments) => {
+            if (!oldComments) return [];
+            return oldComments.filter((comment) => comment.id !== commentId);
+          }
+        );
+      },
+    });
 
   // Update a comment
-  const { mutate: updateComment } = useMutation({
+  const { mutateAsync: updateComment, isPending: isUpdatingComment } =
+    useMutation({
     mutationFn: ({
       commentId,
       content,
@@ -79,8 +82,11 @@ export const useCommentQueries = (taskId: string) => {
     taskComments,
     isLoading,
     createComment,
+    isCreatingComment,
     deleteComment,
+    isDeletingComment,
     updateComment,
+    isUpdatingComment,
   };
 };
 

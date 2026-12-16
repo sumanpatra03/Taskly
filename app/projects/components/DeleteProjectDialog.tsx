@@ -10,12 +10,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Loader2 } from 'lucide-react';
 
 interface DeleteProjectDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
   projectName: string;
+  isLoading?: boolean;
 }
 
 export const DeleteProjectDialog = ({
@@ -23,11 +25,12 @@ export const DeleteProjectDialog = ({
   onOpenChange,
   onConfirm,
   projectName,
+  isLoading = false,
 }: DeleteProjectDialogProps) => {
   const [confirmName, setConfirmName] = useState('');
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(v) => !isLoading && onOpenChange(v)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete Project Permanently</DialogTitle>
@@ -48,19 +51,25 @@ export const DeleteProjectDialog = ({
               value={confirmName}
               onChange={(e) => setConfirmName(e.target.value)}
               placeholder="Enter project name"
+              disabled={isLoading}
             />
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            onClick={() => onOpenChange(false)}
+            disabled={isLoading}
+          >
             Cancel
           </Button>
           <Button
             variant="destructive"
             onClick={onConfirm}
-            disabled={confirmName !== projectName}
+            disabled={confirmName !== projectName || isLoading}
           >
-            Delete Project
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isLoading ? 'Deleting...' : 'Delete Project'}
           </Button>
         </DialogFooter>
       </DialogContent>

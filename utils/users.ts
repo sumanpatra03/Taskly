@@ -22,8 +22,8 @@ export interface IUser {
 }
 
 export const users = {
-  async getUser(id: string) {
-    const { data, error } = await supabase
+  async getUser(id: string, client = supabase) {
+    const { data, error } = await client
       .from('users')
       .select('*')
       .eq('id', id)

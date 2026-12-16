@@ -1,6 +1,7 @@
 'use client';
 import { useTaskDetails } from '../Board/TaskDetailsContext';
 import { useProjectQueries } from '@/hooks/useProjectQueries';
+import { useSprintQueries } from '@/hooks/useSprintQueries';
 import { useTaskQueries, DateUpdates } from '@/hooks/useTaskQueries';
 import { Badge } from '@/components/ui/badge';
 import { useParams } from 'next/navigation';
@@ -14,19 +15,40 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { DatePicker } from './DatePicker';
 import { CustomFieldTagRenderer } from '@/components/CustomFieldTagRenderer';
+import { IssueTypeIcon } from '@/components/IssueTypeIcon';
 import { toast } from '@/components/ui/use-toast';
 import { tasks as tasksUtils } from '@/utils/tasks';
+import { Loader2 } from 'lucide-react';
 
 export const Project = () => {
   const params = useParams();
-  const { selectedTask, projectName, updateTaskSize, updateTaskPriority } =
-    useTaskDetails();
-  const { projectTasks, statuses, priorities, sizes } = useProjectQueries(
-    params.projectId as string
-  );
-  const { task, updatePriority, updateSize, updateDates } = useTaskQueries(
-    selectedTask?.id || ''
-  );
+  const projectId = params.projectId as string;
+  const {
+    selectedTask,
+    projectName,
+    updateTaskSize,
+    updateTaskPriority,
+    updateTaskSprint,
+    updateTaskIssueType,
+    updateTaskParent,
+  } = useTaskDetails();
+  const { projectTasks, statuses, priorities, sizes, reloadProjectTasks } =
+    useProjectQueries(projectId);
+  const { sprintsList, moveTaskToSprint, isMovingTaskToSprint } =
+    useSprintQueries(projectId);
+  const {
+    task,
+    updatePriority,
+    isUpdatingPriority,
+    updateSize,
+    isUpdatingSize,
+    updateDates,
+    isUpdatingDates,
+    updateIssueType,
+    isUpdatingIssueType,
+    updateParentTask,
+    isUpdatingParentTask,
+  } = useTaskQueries(selectedTask?.id || '');
 
   const calculateNewStatusPosition = (
     tasks: ITaskWithOptions[],
@@ -65,9 +87,11 @@ export const Project = () => {
 
     if (tasksWithSameOrHigherPriority.length === 0) {
       // No tasks with same or higher priority, place at top
-      return (
-        (Math.max(...columnTasks.map((t) => t.statusPosition ?? 0)) ?? 0) + 100
-      );
+      const maxPos =
+        columnTasks.length > 0
+          ? Math.max(...columnTasks.map((t) => t.statusPosition ?? 0))
+          : 10000;
+      return maxPos + 100;
     }
 
     if (tasksWithSamePriority.length > 0) {
@@ -84,17 +108,19 @@ export const Project = () => {
     }
 
     // Default: place at a reasonable position
-    return (
-      (Math.max(...columnTasks.map((t) => t.statusPosition ?? 0)) ?? 0) + 100
-    );
+    const maxPos =
+      columnTasks.length > 0
+        ? Math.max(...columnTasks.map((t) => t.statusPosition ?? 0))
+        : 10000;
+    return maxPos + 100;
   };
 
   const handlePrioritySelect = async (priorityId: string | null) => {
     if (!selectedTask?.id) return;
 
     const priority = priorityId
-      ? priorities?.find((p) => p.id === priorityId) || null
-      : null;
+      ? priorities?.find((p) => p.id === priorityId) || undefined
+      : undefined;
 
     const newStatusPosition = calculateNewStatusPosition(
       projectTasks || [],
@@ -109,7 +135,8 @@ export const Project = () => {
 
       // Update local state
       updateTaskPriority?.(selectedTask.id, priority);
-    } catch (error) {
+      await reloadProjectTasks();
+    } catch {
       toast({
         title: 'Failed to update priority',
         variant: 'destructive',
@@ -117,14 +144,24 @@ export const Project = () => {
     }
   };
 
-  const handleSizeSelect = (sizeId: string | null) => {
+  const handleSizeSelect = async (sizeId: string | null) => {
     if (!selectedTask?.id) return;
-    updateSize(sizeId || null);
-    const size = sizeId ? sizes?.find((s) => s.id === sizeId) || null : null;
-    updateTaskSize?.(selectedTask.id, size);
+    try {
+      await updateSize(sizeId || null);
+      const size = sizeId
+        ? sizes?.find((s) => s.id === sizeId) || undefined
+        : undefined;
+      updateTaskSize?.(selectedTask.id, size);
+      await reloadProjectTasks();
+    } catch {
+      toast({
+        title: 'Failed to update size',
+        variant: 'destructive',
+      });
+    }
   };
 
-  const handleDateChange = (
+  const handleDateChange = async (
     type: 'startDate' | 'endDate',
     date: Date | undefined
   ) => {
@@ -140,16 +177,84 @@ export const Project = () => {
           ? date?.toISOString() || null
           : (task?.endDate as any) || null,
     };
-    updateDates(updates);
+    try {
+      await updateDates(updates);
+    } catch {
+      toast({
+        title: 'Failed to update dates',
+        variant: 'destructive',
+      });
+    }
   };
 
   const currentStatus = statuses?.find((s) => s.id === task?.status_id);
+  const currentSprintId =
+    task?.sprint_id !== undefined ? task.sprint_id : selectedTask?.sprint_id;
+  const currentSprint = sprintsList.find((s) => s.id === currentSprintId);
+  const selectableSprints = sprintsList.filter((s) => s.status !== 'completed');
+
+  const handleSprintSelect = async (sprintId: string | null) => {
+    if (!selectedTask?.id) return;
+    try {
+      await moveTaskToSprint({ taskId: selectedTask.id, sprintId });
+      updateTaskSprint?.(selectedTask.id, sprintId);
+      await reloadProjectTasks();
+    } catch {
+      toast({
+        title: 'Failed to update sprint',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const currentIssueType: IssueType =
+    task?.issue_type || selectedTask?.issue_type || 'task';
+  const currentParentId =
+    task?.parent_task_id !== undefined
+      ? task.parent_task_id
+      : selectedTask?.parent_task_id;
+  const epicOptions = (projectTasks || []).filter(
+    (t) => t.id !== selectedTask?.id && t.issue_type === 'epic'
+  );
+  const currentParentEpic = (projectTasks || []).find(
+    (t) => t.id === currentParentId
+  );
+
+  const handleIssueTypeSelect = async (issueType: IssueType) => {
+    if (!selectedTask?.id) return;
+    try {
+      await updateIssueType(issueType);
+      updateTaskIssueType?.(selectedTask.id, issueType);
+      await reloadProjectTasks();
+    } catch {
+      toast({
+        title: 'Failed to update issue type',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const handleParentSelect = async (parentTaskId: string | null) => {
+    if (!selectedTask?.id) return;
+    try {
+      await updateParentTask(parentTaskId);
+      updateTaskParent?.(selectedTask.id, parentTaskId);
+      await reloadProjectTasks();
+    } catch {
+      toast({
+        title: 'Failed to update parent epic',
+        variant: 'destructive',
+      });
+    }
+  };
 
   const startDate = task?.startDate ? new Date(task.startDate) : undefined;
   const endDate = task?.endDate ? new Date(task.endDate) : undefined;
 
-  const sortedPriorities = priorities?.sort((a, b) => a.order - b.order);
-  const sortedSizes = sizes?.sort((a, b) => a.order - b.order);
+  const sortedPriorities = [...(priorities || [])].sort(
+    (a, b) => a.order - b.order
+  );
+  const sortedSizes = [...(sizes || [])].sort((a, b) => a.order - b.order);
 
   return (
     <>
@@ -168,8 +273,117 @@ export const Project = () => {
         </Badge>
       </div>
 
+      <div className="flex justify-between items-center text-gray-500 pt-3 pb-1">
+        <span className="text-xs flex items-center gap-1.5">
+          Type
+          {isUpdatingIssueType && <Loader2 className="w-3 h-3 animate-spin" />}
+        </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 px-2 py-0.5 rounded transition-colors">
+            <IssueTypeIcon type={currentIssueType} showLabel />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="mr-4">
+            <DropdownMenuLabel className="text-xs">
+              Issue Type
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {(['epic', 'story', 'task', 'bug'] as IssueType[]).map((t) => (
+              <DropdownMenuItem
+                key={t}
+                onClick={() => handleIssueTypeSelect(t)}
+              >
+                <IssueTypeIcon type={t} showLabel />
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {currentIssueType !== 'epic' && (
+        <div className="flex justify-between items-center text-gray-500 pt-2 pb-1">
+          <span className="text-xs flex items-center gap-1.5">
+            Parent Epic
+            {isUpdatingParentTask && <Loader2 className="w-3 h-3 animate-spin" />}
+          </span>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 px-2 py-0.5 rounded transition-colors max-w-[140px] truncate">
+              {currentParentEpic
+                ? `${currentParentEpic.issue_key ? `${currentParentEpic.issue_key} ` : ''}${currentParentEpic.title}`
+                : 'None'}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="mr-4 max-w-[220px]">
+              <DropdownMenuLabel className="text-xs">
+                Parent Epic
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => handleParentSelect(null)}>
+                <span className="text-xs">None</span>
+              </DropdownMenuItem>
+              {epicOptions.length === 0 ? (
+                <div className="px-2 py-1.5 text-[11px] text-muted-foreground italic">
+                  No Epics in project yet
+                </div>
+              ) : (
+                epicOptions.map((epic) => (
+                  <DropdownMenuItem
+                    key={epic.id}
+                    onClick={() => handleParentSelect(epic.id!)}
+                    className="text-xs flex items-center gap-1.5"
+                  >
+                    <IssueTypeIcon type="epic" />
+                    <span className="truncate">
+                      {epic.issue_key ? `${epic.issue_key} ` : ''}
+                      {epic.title}
+                    </span>
+                  </DropdownMenuItem>
+                ))
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
+
+      <div className="flex justify-between items-center text-gray-500 pt-3 pb-1">
+        <span className="text-xs flex items-center gap-1.5">
+          Sprint
+          {isMovingTaskToSprint && <Loader2 className="w-3 h-3 animate-spin" />}
+        </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 px-2 py-0.5 rounded transition-colors max-w-[140px] truncate">
+            {currentSprint ? currentSprint.name : 'Backlog'}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="mr-4">
+            <DropdownMenuLabel className="text-xs">
+              Assign Sprint
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => handleSprintSelect(null)}>
+              <div className="flex-grow text-xs">Backlog</div>
+            </DropdownMenuItem>
+            {selectableSprints.map((s) => (
+              <DropdownMenuItem
+                key={s.id}
+                onClick={() => handleSprintSelect(s.id)}
+              >
+                <div className="flex-grow text-xs flex items-center justify-between gap-2">
+                  <span>{s.name}</span>
+                  {s.status === 'active' && (
+                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                      Active
+                    </span>
+                  )}
+                </div>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
       <div className="flex justify-between text-gray-500 py-2">
-        <span className="text-xs">Priority</span>
+        <span className="text-xs flex items-center gap-1.5">
+          Priority
+          {isUpdatingPriority && <Loader2 className="w-3 h-3 animate-spin" />}
+        </span>
         <DropdownMenu>
           <DropdownMenuTrigger className="text-xs">
             {task?.priority ? (
@@ -207,7 +421,10 @@ export const Project = () => {
       </div>
 
       <div className="flex justify-between text-gray-500 py-2">
-        <span className="text-xs">Size</span>
+        <span className="text-xs flex items-center gap-1.5">
+          Size
+          {isUpdatingSize && <Loader2 className="w-3 h-3 animate-spin" />}
+        </span>
         <DropdownMenu>
           <DropdownMenuTrigger className="text-xs">
             {task?.size ? (
@@ -243,7 +460,10 @@ export const Project = () => {
       </div>
 
       <div className="flex justify-between text-gray-500 py-2">
-        <span className="text-xs">Start date</span>
+        <span className="text-xs flex items-center gap-1.5">
+          Start date
+          {isUpdatingDates && <Loader2 className="w-3 h-3 animate-spin" />}
+        </span>
         <DatePicker
           date={startDate}
           onSelect={(date) => handleDateChange('startDate', date)}
@@ -251,7 +471,10 @@ export const Project = () => {
       </div>
 
       <div className="flex justify-between text-gray-500 pt-2 pb-4">
-        <span className="text-xs">End date</span>
+        <span className="text-xs flex items-center gap-1.5">
+          End date
+          {isUpdatingDates && <Loader2 className="w-3 h-3 animate-spin" />}
+        </span>
         <DatePicker
           date={endDate}
           onSelect={(date) => handleDateChange('endDate', date)}

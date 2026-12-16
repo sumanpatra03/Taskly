@@ -12,6 +12,7 @@ import { useAccessStore } from '@/stores/useAccessStore';
 import { ProjectAction } from '@/consts';
 import { useProjectOwner } from '@/hooks/useProjectOwner';
 import { Badge } from '@/components/ui/badge';
+import { PageLoader } from '@/components/PageLoader';
 
 interface MemberWithUser extends IProjectMember {
   user: Pick<IUser, 'id' | 'name' | 'email' | 'avatar'>;
@@ -77,7 +78,9 @@ export const ManageAccess = ({
     );
   }, [allMembers, searchTerm]);
 
-  if (isLoading || isLoadingOwner) return <div>Loading...</div>;
+  if (isLoading || isLoadingOwner) {
+    return <PageLoader label="Loading access permissions..." />;
+  }
 
   const totalMemberCount = allMembers.length;
 
@@ -85,8 +88,10 @@ export const ManageAccess = ({
     if (checked) {
       const selectableMembers = filteredMembers.filter(
         (member) =>
-          // Don't select current user and creator
-          member.user_id !== currentUserId && member.user_id !== createdBy
+          // Don't select current user, creator, or admins
+          member.user_id !== currentUserId &&
+          member.user_id !== createdBy &&
+          member.role !== 'admin'
       );
       setSelectedIds(new Set(selectableMembers.map((m) => m.id)));
     } else {
@@ -205,20 +210,24 @@ export const ManageAccess = ({
         <div className="bg-muted dark:bg-muted/30 flex justify-between items-center px-4 py-2 border-b">
           {canRemoveMembers && (
             <div className="flex items-center gap-4">
-              <Checkbox
-                checked={
-                  filteredMembers.length > 0 &&
-                  filteredMembers
-                    .filter(
-                      (m) =>
-                        m.user_id !== currentUserId &&
-                        m.user_id !== createdBy &&
-                        m.role !== 'admin'
-                    )
-                    .every((m) => selectedIds.has(m.id))
-                }
-                onCheckedChange={handleSelectAll}
-              />
+              {(() => {
+                const selectable = filteredMembers.filter(
+                  (m) =>
+                    m.user_id !== currentUserId &&
+                    m.user_id !== createdBy &&
+                    m.role !== 'admin'
+                );
+                return (
+                  <Checkbox
+                    checked={
+                      selectable.length > 0 &&
+                      selectable.every((m) => selectedIds.has(m.id))
+                    }
+                    disabled={selectable.length === 0}
+                    onCheckedChange={handleSelectAll}
+                  />
+                );
+              })()}
               <span className="text-xs">
                 {selectedIds.size} of {totalMemberCount} members
               </span>
@@ -256,7 +265,8 @@ export const ManageAccess = ({
               <div className="flex items-center gap-3">
                 {canRemoveMembers &&
                   currentUserId !== member.user_id &&
-                  member.user_id !== owner?.id && (
+                  member.user_id !== owner?.id &&
+                  member.role !== 'admin' && (
                     <Checkbox
                       checked={selectedIds.has(member.id)}
                       onCheckedChange={(checked: boolean) =>

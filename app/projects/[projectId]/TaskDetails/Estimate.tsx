@@ -5,17 +5,21 @@ import { useTaskDetails } from '../Board/TaskDetailsContext';
 import { useTaskQueries } from '@/hooks/useTaskQueries';
 import { useProjectQueries } from '@/hooks/useProjectQueries';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Settings, BarChart2 } from 'lucide-react';
+import { Settings, BarChart2, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
+
+import { toast } from '@/components/ui/use-toast';
 
 const ESTIMATES = [null, 1, 2, 3, 5, 8, 13, 21];
 
 export const Estimate = () => {
   const params = useParams();
   const { selectedTask } = useTaskDetails();
-  const { task, updateStoryPoints } = useTaskQueries(selectedTask?.id || '');
+  const { task, updateStoryPoints, isUpdatingStoryPoints } = useTaskQueries(
+    selectedTask?.id || ''
+  );
   const { reloadProjectTasks } = useProjectQueries(params.projectId as string);
 
   const [isOpen, setIsOpen] = useState(false);
@@ -25,13 +29,22 @@ export const Estimate = () => {
     if (task) {
       setCurrentEstimate(task.story_points ?? null);
     }
-  }, [task?.story_points]);
+  }, [task]);
 
   const handleSelectEstimate = async (points: number | null) => {
+    const previousEstimate = currentEstimate;
     setCurrentEstimate(points);
-    await updateStoryPoints(points);
-    await reloadProjectTasks();
     setIsOpen(false);
+    try {
+      await updateStoryPoints(points);
+      await reloadProjectTasks();
+    } catch {
+      setCurrentEstimate(previousEstimate);
+      toast({
+        title: 'Failed to update story points',
+        variant: 'destructive',
+      });
+    }
   };
 
   return (
@@ -40,6 +53,7 @@ export const Estimate = () => {
         <span className="text-xs flex items-center gap-1.5">
           <BarChart2 className="w-3.5 h-3.5" />
           Story Points
+          {isUpdatingStoryPoints && <Loader2 className="w-3 h-3 animate-spin" />}
         </span>
         <Popover open={isOpen} onOpenChange={setIsOpen}>
           <PopoverTrigger asChild>

@@ -34,31 +34,37 @@ export const Priorities = ({ projectId, items: initialItems }: Props) => {
         compareAndUpdateItems(items, priorities);
 
       // Perform database operations in parallel
-      await Promise.all([
+      const results = await Promise.all([
         // Delete items
-        itemsToDelete.length > 0 &&
-          supabase.from('priorities').delete().in('id', itemsToDelete),
+        itemsToDelete.length > 0
+          ? supabase.from('priorities').delete().in('id', itemsToDelete)
+          : null,
 
         // Update items
-        itemsToUpdate.length > 0 &&
-          supabase.from('priorities').upsert(
-            itemsToUpdate.map((item) => ({
-              ...item,
-              project_id: projectId,
-              updated_at: new Date(),
-            }))
-          ),
+        itemsToUpdate.length > 0
+          ? supabase.from('priorities').upsert(
+              itemsToUpdate.map((item) => ({
+                ...item,
+                project_id: projectId,
+                updated_at: new Date(),
+              }))
+            )
+          : null,
 
         // Add new items
-        itemsToAdd.length > 0 &&
-          supabase.from('priorities').insert(
-            itemsToAdd.map((item) => ({
-              ...item,
-              project_id: projectId,
-              updated_at: new Date(),
-            }))
-          ),
+        itemsToAdd.length > 0
+          ? supabase.from('priorities').insert(
+              itemsToAdd.map((item) => ({
+                ...item,
+                project_id: projectId,
+                updated_at: new Date(),
+              }))
+            )
+          : null,
       ]);
+
+      const firstError = results.find((r) => r?.error)?.error;
+      if (firstError) throw firstError;
 
       setItems(priorities);
 

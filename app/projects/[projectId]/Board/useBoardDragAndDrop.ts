@@ -186,10 +186,13 @@ export const useBoardDragAndDrop = () => {
             tasks
           );
 
-    // Update task position
-    const activeIndex = tasks.findIndex((item) => item.id === activeId);
-    tasks[activeIndex].statusPosition = newStatusPosition;
-    setTasks([...tasks]);
+    const previousTasks = tasks;
+    const newTasks = tasks.map((item) =>
+      item.id === activeId
+        ? { ...item, statusPosition: newStatusPosition }
+        : item
+    );
+    setTasks(newTasks);
     setOverColumnId(null);
 
     try {
@@ -197,17 +200,19 @@ export const useBoardDragAndDrop = () => {
         activeId as string,
         newStatusPosition as number
       );
-      // create activity
-      await createActivity({
-        task_id: activeId as string,
-        user_id: user?.id as string,
-        content: getStatusMoveActivity(
-          user?.id as string,
-          activeColumnId as string,
-          overColumnId as string
-        ),
-      });
-    } catch (error) {
+      if (activeColumnId && overColumnId && activeColumnId !== overColumnId) {
+        await createActivity({
+          task_id: activeId as string,
+          user_id: user?.id as string,
+          content: getStatusMoveActivity(
+            user?.id as string,
+            activeColumnId,
+            overColumnId
+          ),
+        });
+      }
+    } catch {
+      setTasks(previousTasks);
       toast({
         variant: 'destructive',
         title: 'Error',
@@ -254,11 +259,17 @@ export const useBoardDragAndDrop = () => {
       newStatusPosition = handleDefaultPositionMove(context);
     }
 
-    // Update task position and status
-    const activeIndex = tasks.findIndex((item) => item.id === activeId);
-    tasks[activeIndex].statusPosition = newStatusPosition;
-    tasks[activeIndex].status_id = overColumnId as string;
-    setTasks([...tasks]);
+    const previousTasks = tasks;
+    const newTasks = tasks.map((item) =>
+      item.id === activeId
+        ? {
+            ...item,
+            statusPosition: newStatusPosition,
+            status_id: overColumnId as string,
+          }
+        : item
+    );
+    setTasks(newTasks);
     setOverColumnId(null);
 
     try {
@@ -278,7 +289,8 @@ export const useBoardDragAndDrop = () => {
           overColumnId as string
         ),
       });
-    } catch (error) {
+    } catch {
+      setTasks(previousTasks);
       toast({
         variant: 'destructive',
         title: 'Error',
@@ -291,10 +303,17 @@ export const useBoardDragAndDrop = () => {
   const handleEmptyColumnDrag = async (context: DragTaskContext) => {
     const { tasks, setTasks, active, activeId, overId, overColumnId } = context;
 
-    const activeIndex = tasks.findIndex((item) => item.id === activeId);
-    tasks[activeIndex].statusPosition = 10000;
-    tasks[activeIndex].status_id = overColumnId as string;
-    setTasks([...tasks]);
+    const previousTasks = tasks;
+    const newTasks = tasks.map((item) =>
+      item.id === activeId
+        ? {
+            ...item,
+            statusPosition: 10000,
+            status_id: overColumnId as string,
+          }
+        : item
+    );
+    setTasks(newTasks);
     setOverColumnId(null);
 
     try {
@@ -313,7 +332,8 @@ export const useBoardDragAndDrop = () => {
           overColumnId as string
         ),
       });
-    } catch (error) {
+    } catch {
+      setTasks(previousTasks);
       toast({
         variant: 'destructive',
         title: 'Error',
@@ -362,13 +382,16 @@ export const useBoardDragAndDrop = () => {
         task.priority?.order === active.data.current?.task.priority?.order - 1
     );
     const firstTaskWithLowerPriority = tasksWithLowerPriority[0];
+    if (!firstTaskWithLowerPriority) {
+      return (columnTasks[0]?.statusPosition ?? 10000) + 100;
+    }
     const firstTaskWithLowerPriorityIndex = columnTasks.findIndex(
-      (task) => task.id === firstTaskWithLowerPriority?.id
+      (task) => task.id === firstTaskWithLowerPriority.id
     );
 
     return moveTaskUp(
       firstTaskWithLowerPriorityIndex,
-      firstTaskWithLowerPriority?.id ?? '',
+      firstTaskWithLowerPriority.id ?? '',
       overColumnId ?? '',
       tasks
     );
@@ -387,8 +410,11 @@ export const useBoardDragAndDrop = () => {
   };
 
   const handleNonPriorityColumnDrag = async (context: DragTaskContext) => {
-    const { tasks, setTasks, active, activeId, overColumnId } = context;
+    const { tasks, setTasks, activeId, overColumnId } = context;
     const columnTasks = tasks.filter((task) => task.status_id === overColumnId);
+    if (columnTasks.length === 0) {
+      return handleEmptyColumnDrag(context);
+    }
 
     const lastTaskIndex = columnTasks.length - 1;
     const lastTaskId = columnTasks[lastTaskIndex].id;
@@ -399,10 +425,17 @@ export const useBoardDragAndDrop = () => {
       tasks
     );
 
-    const activeIndex = tasks.findIndex((item) => item.id === activeId);
-    tasks[activeIndex].statusPosition = newStatusPosition;
-    tasks[activeIndex].status_id = overColumnId as string;
-    setTasks([...tasks]);
+    const previousTasks = tasks;
+    const newTasks = tasks.map((item) =>
+      item.id === activeId
+        ? {
+            ...item,
+            statusPosition: newStatusPosition,
+            status_id: overColumnId as string,
+          }
+        : item
+    );
+    setTasks(newTasks);
     setOverColumnId(null);
 
     try {
@@ -422,7 +455,8 @@ export const useBoardDragAndDrop = () => {
           overColumnId as string
         ),
       });
-    } catch (error) {
+    } catch {
+      setTasks(previousTasks);
       toast({
         variant: 'destructive',
         title: 'Error',
@@ -439,10 +473,17 @@ export const useBoardDragAndDrop = () => {
       active
     );
 
-    const activeIndex = tasks.findIndex((item) => item.id === activeId);
-    tasks[activeIndex].statusPosition = newStatusPosition;
-    tasks[activeIndex].status_id = overColumnId as string;
-    setTasks([...tasks]);
+    const previousTasks = tasks;
+    const newTasks = tasks.map((item) =>
+      item.id === activeId
+        ? {
+            ...item,
+            statusPosition: newStatusPosition,
+            status_id: overColumnId as string,
+          }
+        : item
+    );
+    setTasks(newTasks);
     setOverColumnId(null);
 
     try {
@@ -462,7 +503,8 @@ export const useBoardDragAndDrop = () => {
           overColumnId as string
         ),
       });
-    } catch (error) {
+    } catch {
+      setTasks(previousTasks);
       toast({
         variant: 'destructive',
         title: 'Error',
@@ -471,12 +513,18 @@ export const useBoardDragAndDrop = () => {
     }
   };
 
+  const handleDragCancel = () => {
+    setActiveTask(null);
+    setOverColumnId(null);
+  };
+
   const handleDragEnd = async (
     event: DragEndEvent,
     tasks: ITaskWithOptions[],
     setTasks: SetTasksFunction
   ) => {
     const { active, over } = event;
+    setActiveTask(null);
 
     // Early return if invalid drag
     if (
@@ -488,12 +536,17 @@ export const useBoardDragAndDrop = () => {
       return;
     }
 
+    const targetColumnId =
+      over.data.current?.type === 'column'
+        ? (over.id as string)
+        : overColumnId || (over.data.current?.task?.status_id as string) || null;
+
     const context: DragTaskContext = {
       tasks,
       setTasks,
       activeId: active.id,
       overId: over.id,
-      overColumnId,
+      overColumnId: targetColumnId,
       active,
       over,
       overPosition: event.over?.data?.current?.position,
@@ -513,7 +566,7 @@ export const useBoardDragAndDrop = () => {
       }
     } else if (over.data.current?.type === 'column') {
       const columnTasks = tasks.filter(
-        (task) => task.status_id === overColumnId
+        (task) => task.status_id === targetColumnId
       );
 
       if (columnTasks.length === 0) {
@@ -559,5 +612,6 @@ export const useBoardDragAndDrop = () => {
     handleDragStart,
     handleDragEnd,
     handleDragOver,
+    handleDragCancel,
   };
 };

@@ -34,6 +34,8 @@ interface IProject {
   name: string;
   description: string;
   readme: string;
+  project_key?: string | null;
+  issue_counter?: number;
   created_by: string;
   created_at: Date;
   updated_at: Date;
@@ -91,10 +93,42 @@ interface ISize extends IField {
   order: number;
 }
 
+type SprintStatus = 'planned' | 'active' | 'completed';
+
+interface ISprint {
+  id: string;
+  project_id: string;
+  name: string;
+  goal?: string | null;
+  status: SprintStatus;
+  start_date?: string | null;
+  end_date?: string | null;
+  completed_at?: string | null;
+  created_at?: Date | string;
+  updated_at?: Date | string;
+}
+
+type IssueType = 'epic' | 'story' | 'task' | 'bug';
+type TaskLinkType = 'blocks' | 'relates_to' | 'duplicates';
+
+interface ITaskLink {
+  id: string;
+  source_task_id: string;
+  target_task_id: string;
+  link_type: TaskLinkType;
+  created_by?: string | null;
+  created_at?: Date | string;
+}
+
 interface ITask {
   id: string;
   project_id: string;
   status_id: string;
+  sprint_id?: string | null;
+  issue_number?: number | null;
+  issue_key?: string | null;
+  issue_type?: IssueType;
+  parent_task_id?: string | null;
   title: string;
   description: string;
   labels: string[];

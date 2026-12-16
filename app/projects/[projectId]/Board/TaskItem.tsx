@@ -3,21 +3,31 @@ import { CustomFieldTagRenderer } from '@/components/CustomFieldTagRenderer';
 import { LabelBadge } from '@/components/LabelBadge';
 import StackedAvatars from '@/components/StackedAvaters';
 import { prefetchTask } from '@/hooks/useTaskQueries';
+import { IssueTypeIcon } from '@/components/IssueTypeIcon';
 import { UniqueIdentifier } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTaskDetails } from './TaskDetailsContext';
+import { useState } from 'react';
+import { AlertOctagon, Loader2 } from 'lucide-react';
 
 interface Props {
   item: ITaskWithOptions;
   projectName: string;
   index: number;
+  isBlocked?: boolean;
 }
 
-export const TaskItem = ({ item, projectName, index }: Props) => {
+export const TaskItem = ({
+  item,
+  projectName,
+  index,
+  isBlocked = false,
+}: Props) => {
   const queryClient = useQueryClient();
   const { openDrawer } = useTaskDetails();
+  const [isOpening, setIsOpening] = useState(false);
   const {
     attributes,
     listeners,
@@ -39,9 +49,14 @@ export const TaskItem = ({ item, projectName, index }: Props) => {
   };
 
   const handleClick = async () => {
-    // Prefetch task data before opening drawer
-    await prefetchTask(queryClient, item.id!);
-    openDrawer(item, projectName);
+    if (isOpening || !item.id) return;
+    try {
+      setIsOpening(true);
+      await prefetchTask(queryClient, item.id);
+      openDrawer(item, projectName);
+    } finally {
+      setIsOpening(false);
+    }
   };
 
   if (isDragging) {
@@ -63,14 +78,26 @@ export const TaskItem = ({ item, projectName, index }: Props) => {
         {...listeners}
         className="bg-white dark:bg-gray-900 px-4 py-3 mx-2 rounded-md border border-gray-300 dark:border-gray-700 text-sm cursor-grab"
       >
-        <div className="flex justify-between items-center">
-          <span className="text-[11px] text-gray-400 dark:text-gray-400">
-            {projectName}
-          </span>
+        <div className="flex justify-between items-center gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <IssueTypeIcon type={item.issue_type} />
+            <span className="text-[11px] font-mono text-gray-500 dark:text-gray-400 truncate">
+              {item.issue_key || projectName}
+            </span>
+            {isBlocked && (
+              <span
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[9px] font-bold uppercase"
+                title="Blocked by another open issue"
+              >
+                <AlertOctagon className="w-2.5 h-2.5" />
+                Blocked
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-1.5">
             {item.story_points !== undefined && item.story_points !== null && (
               <span
-                className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-850 text-[10px] font-bold text-gray-650 dark:text-gray-300 border border-gray-200 dark:border-gray-700"
+                className="inline-flex items-center justify-center px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700"
                 title="Story Points"
               >
                 {item.story_points} SP
@@ -81,9 +108,12 @@ export const TaskItem = ({ item, projectName, index }: Props) => {
         </div>
         <div
           onClick={handleClick}
-          className="my-2 cursor-pointer hover:underline w-fit"
+          className="my-2 cursor-pointer hover:underline w-fit flex items-center gap-1.5"
         >
           <p>{item.title}</p>
+          {isOpening && (
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-primary shrink-0" />
+          )}
         </div>
         <div className="space-x-2">
           {item.priority && (

@@ -4,14 +4,15 @@ import { useTaskQueries } from '@/hooks/useTaskQueries';
 import { Button } from '@/components/ui/button';
 import { Trash } from 'lucide-react';
 import { useProjectQueries } from '@/hooks/useProjectQueries';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { toast } from '@/components/ui/use-toast';
 import { useState } from 'react';
 import { DeleteConfirmation } from '@/components/DeleteConfirmation';
 
 export const OtherActions = () => {
   const { projectId } = useParams();
-  const { selectedTask, closeDrawer } = useTaskDetails();
+  const router = useRouter();
+  const { selectedTask, isDrawerOpen, closeDrawer } = useTaskDetails();
   const { deleteTask } = useTaskQueries(selectedTask?.id || '');
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -22,13 +23,17 @@ export const OtherActions = () => {
     try {
       await deleteTask();
       await reloadProjectTasks();
-      closeDrawer();
+      if (isDrawerOpen) {
+        closeDrawer();
+      } else {
+        router.push(`/projects/${projectId}`);
+      }
 
       toast({
         title: 'Task deleted',
         description: 'The task has been deleted successfully',
       });
-    } catch (error) {
+    } catch {
       toast({
         title: 'Failed to delete task',
         variant: 'destructive',

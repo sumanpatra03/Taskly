@@ -19,6 +19,7 @@ export const Projects = ({
   const [projectToClose, setProjectToClose] = useState<string | null>(null);
   const [projectToDelete, setProjectToDelete] = useState<IProjectWithStats | null>(null);
   const [projectToReopen, setProjectToReopen] = useState<string | null>(null);
+  const [isMutatingProject, setIsMutatingProject] = useState(false);
   const { toast } = useToast();
 
   const filteredProjects = useMemo(() => {
@@ -27,7 +28,7 @@ export const Projects = ({
         const searchLower = searchTerm.toLowerCase();
         return (
           project.name.toLowerCase().includes(searchLower) ||
-          project.description.toLowerCase().includes(searchLower)
+          (project.description || '').toLowerCase().includes(searchLower)
         );
       })
       .sort((a, b) => {
@@ -48,6 +49,7 @@ export const Projects = ({
     if (!projectToClose) return;
 
     try {
+      setIsMutatingProject(true);
       await projects.management.close(projectToClose);
       setAvailableProjects((prev) =>
         prev.map((project) =>
@@ -58,13 +60,14 @@ export const Projects = ({
         title: 'Success',
         description: 'Project closed successfully',
       });
-    } catch (error) {
+    } catch {
       toast({
         variant: 'destructive',
         title: 'Error',
         description: 'Failed to close project. Please try again.',
       });
     } finally {
+      setIsMutatingProject(false);
       setProjectToClose(null);
     }
   };
@@ -72,6 +75,7 @@ export const Projects = ({
   const handleReopenProject = async () => {
     if (!projectToReopen) return;
     try {
+      setIsMutatingProject(true);
       await projects.management.reopen(projectToReopen);
       setAvailableProjects((prev) =>
         prev.map((project) =>
@@ -84,13 +88,14 @@ export const Projects = ({
         title: 'Success',
         description: 'Project reopened successfully',
       });
-    } catch (error) {
+    } catch {
       toast({
         variant: 'destructive',
         title: 'Error',
         description: 'Failed to reopen project. Please try again.',
       });
     } finally {
+      setIsMutatingProject(false);
       setProjectToReopen(null);
     }
   };
@@ -98,18 +103,20 @@ export const Projects = ({
   const handleDeleteProject = async () => {
     if (!projectToDelete) return;
     try {
+      setIsMutatingProject(true);
       await projects.management.delete(projectToDelete.id);
       setAvailableProjects((prev) =>
         prev.filter((project) => project.id !== projectToDelete.id)
       );
       toast({ title: 'Success', description: 'Project deleted successfully' });
-    } catch (error) {
+    } catch {
       toast({
         variant: 'destructive',
         title: 'Error',
         description: 'Failed to delete project',
       });
     } finally {
+      setIsMutatingProject(false);
       setProjectToDelete(null);
     }
   };
@@ -133,6 +140,7 @@ export const Projects = ({
         open={!!projectToClose}
         onOpenChange={() => setProjectToClose(null)}
         onConfirm={handleCloseProject}
+        isLoading={isMutatingProject}
       />
 
       {projectToDelete && (
@@ -141,6 +149,7 @@ export const Projects = ({
           onOpenChange={() => setProjectToDelete(null)}
           onConfirm={handleDeleteProject}
           projectName={projectToDelete.name}
+          isLoading={isMutatingProject}
         />
       )}
 
@@ -148,6 +157,7 @@ export const Projects = ({
         open={!!projectToReopen}
         onOpenChange={() => setProjectToReopen(null)}
         onConfirm={handleReopenProject}
+        isLoading={isMutatingProject}
       />
     </div>
   );

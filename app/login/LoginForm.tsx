@@ -32,7 +32,12 @@ export function LoginForm() {
     try {
       setIsLoading(true);
       await auth.signIn(email, password);
-      router.push('/');
+      const rawNext = new URLSearchParams(window.location.search).get('next');
+      const nextPath =
+        rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//')
+          ? rawNext
+          : '/projects';
+      router.push(nextPath);
       router.refresh();
     } catch (error) {
       console.error('Auth error:', error);

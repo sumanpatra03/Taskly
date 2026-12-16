@@ -15,7 +15,7 @@ export const useTaskQueries = (taskId: string) => {
   const queryClient = useQueryClient();
 
   // Fetch task details with all options
-  const { data: task } = useQuery({
+  const { data: task, isLoading: isLoadingTask } = useQuery({
     queryKey: ['task', taskId],
     queryFn: () => tasks.details.get(taskId),
     enabled: !!taskId,
@@ -24,52 +24,57 @@ export const useTaskQueries = (taskId: string) => {
   });
 
   // Update task description
-  const { mutate: updateDescription } = useMutation({
-    mutationFn: (description: string) =>
-      tasks.details.update(taskId, { description }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-    },
-  });
+  const { mutateAsync: updateDescription, isPending: isUpdatingDescription } =
+    useMutation({
+      mutationFn: (description: string) =>
+        tasks.details.update(taskId, { description }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+      },
+    });
 
   // Update task assignees
-  const { mutate: updateAssignees } = useMutation({
-    mutationFn: (assigneeIds: string[]) =>
-      tasks.details.update(taskId, { assignees: assigneeIds }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-    },
-  });
+  const { mutateAsync: updateAssignees, isPending: isUpdatingAssignees } =
+    useMutation({
+      mutationFn: (assigneeIds: string[]) =>
+        tasks.details.update(taskId, { assignees: assigneeIds }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+      },
+    });
 
   // Update task labels
-  const { mutate: updateLabels } = useMutation({
-    mutationFn: (labelIds: string[]) =>
-      tasks.details.update(taskId, { labels: labelIds }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-    },
-  });
+  const { mutateAsync: updateLabels, isPending: isUpdatingLabels } =
+    useMutation({
+      mutationFn: (labelIds: string[]) =>
+        tasks.details.update(taskId, { labels: labelIds }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+      },
+    });
 
   // Update task status
-  const { mutate: updateStatus } = useMutation({
-    mutationFn: (statusId: string) =>
-      tasks.details.update(taskId, { status_id: statusId }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-    },
-  });
+  const { mutateAsync: updateStatus, isPending: isUpdatingStatus } =
+    useMutation({
+      mutationFn: (statusId: string) =>
+        tasks.details.update(taskId, { status_id: statusId }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+      },
+    });
 
   // Update task priority
-  const { mutate: updatePriority } = useMutation({
-    mutationFn: (priorityId: string | null) =>
-      tasks.details.update(taskId, { priority: priorityId }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-    },
-  });
+  const { mutateAsync: updatePriority, isPending: isUpdatingPriority } =
+    useMutation({
+      mutationFn: (priorityId: string | null) =>
+        tasks.details.update(taskId, { priority: priorityId }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+      },
+    });
 
   // Update task size
-  const { mutate: updateSize } = useMutation({
+  const { mutateAsync: updateSize, isPending: isUpdatingSize } = useMutation({
     mutationFn: (sizeId: string | null) =>
       tasks.details.update(taskId, { size: sizeId }),
     onSuccess: () => {
@@ -78,7 +83,7 @@ export const useTaskQueries = (taskId: string) => {
   });
 
   // Update task dates
-  const { mutate: updateDates } = useMutation({
+  const { mutateAsync: updateDates, isPending: isUpdatingDates } = useMutation({
     mutationFn: (dates: DateUpdates) =>
       tasks.details.updateDates(taskId, dates),
     onSuccess: () => {
@@ -87,34 +92,72 @@ export const useTaskQueries = (taskId: string) => {
   });
 
   // Delete task
-  const { mutate: deleteTask } = useMutation({
+  const { mutateAsync: deleteTask, isPending: isDeletingTask } = useMutation({
     mutationFn: () => tasks.details.delete(taskId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.removeQueries({ queryKey: ['task', taskId] });
+      queryClient.invalidateQueries({ queryKey: ['project-tasks'] });
     },
   });
 
   // Update story points
-  const { mutate: updateStoryPoints } = useMutation({
-    mutationFn: (points: number | null) =>
-      tasks.details.update(taskId, { story_points: points }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task', taskId] });
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-    },
-  });
+  const { mutateAsync: updateStoryPoints, isPending: isUpdatingStoryPoints } =
+    useMutation({
+      mutationFn: (points: number | null) =>
+        tasks.details.update(taskId, { story_points: points }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+        queryClient.invalidateQueries({ queryKey: ['project-tasks'] });
+      },
+    });
+
+  // Update issue type
+  const { mutateAsync: updateIssueType, isPending: isUpdatingIssueType } =
+    useMutation({
+      mutationFn: (issueType: IssueType) =>
+        tasks.details.update(taskId, { issue_type: issueType }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+        queryClient.invalidateQueries({ queryKey: ['project-tasks'] });
+      },
+    });
+
+  // Update parent task (Epic)
+  const { mutateAsync: updateParentTask, isPending: isUpdatingParentTask } =
+    useMutation({
+      mutationFn: (parentTaskId: string | null) =>
+        tasks.details.update(taskId, { parent_task_id: parentTaskId }),
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+        queryClient.invalidateQueries({ queryKey: ['project-tasks'] });
+      },
+    });
 
   return {
     task,
+    isLoadingTask,
     updateDescription,
+    isUpdatingDescription,
     updateAssignees,
+    isUpdatingAssignees,
     updateLabels,
+    isUpdatingLabels,
     updateStatus,
+    isUpdatingStatus,
     updatePriority,
+    isUpdatingPriority,
     updateSize,
+    isUpdatingSize,
     updateDates,
+    isUpdatingDates,
     deleteTask,
+    isDeletingTask,
     updateStoryPoints,
+    isUpdatingStoryPoints,
+    updateIssueType,
+    isUpdatingIssueType,
+    updateParentTask,
+    isUpdatingParentTask,
   };
 };
 

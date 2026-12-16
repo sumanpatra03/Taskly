@@ -14,8 +14,15 @@ export const tasks = {
           id,
           title,
           status_id,
+          sprint_id,
+          issue_number,
+          issue_key,
+          issue_type,
+          parent_task_id,
           statusPosition,
           story_points,
+          startDate,
+          endDate,
           creator:created_by ( id, name, avatar ),
           size ( id, label, color ),
           priority ( id, label, color, order ),
@@ -74,6 +81,27 @@ export const tasks = {
       if (error) throw error;
       return data as ITask;
     },
+
+    bulkUpdate: async (
+      taskIds: string[],
+      updates: { status_id?: string; priority?: string | null; sprint_id?: string | null }
+    ) => {
+      if (taskIds.length === 0) return;
+      const { error } = await supabase
+        .from('tasks')
+        .update({ ...updates, updated_at: new Date().toISOString() })
+        .in('id', taskIds);
+      if (error) throw error;
+    },
+
+    bulkDelete: async (taskIds: string[]) => {
+      if (taskIds.length === 0) return;
+      const { error } = await supabase
+        .from('tasks')
+        .delete()
+        .in('id', taskIds);
+      if (error) throw error;
+    },
   },
 
   // Task details operations
@@ -110,57 +138,67 @@ export const tasks = {
     },
 
     update: async (taskId: string, updates: Partial<ITask>) => {
+      const payload = { ...updates };
+
       // Handle task_labels junction table
-      if ('labels' in updates) {
-        const labelIds = updates.labels || [];
-        delete updates.labels; // Remove from main task update
+      if ('labels' in payload) {
+        const labelIds = payload.labels || [];
+        delete payload.labels; // Remove from main task update
 
         // First delete existing task-label relationships
-        await supabase.from('task_labels').delete().eq('task_id', taskId);
+        const { error: deleteLabelsError } = await supabase
+          .from('task_labels')
+          .delete()
+          .eq('task_id', taskId);
+        if (deleteLabelsError) throw deleteLabelsError;
 
         // Then insert new ones if any
         if (labelIds.length > 0) {
-          await supabase.from('task_labels').insert(
-            labelIds.map((labelId) => ({
-              task_id: taskId,
-              label_id: labelId,
-              created_at: new Date(),
-              updated_at: new Date(),
-            }))
-          );
+          const { error: insertLabelsError } = await supabase
+            .from('task_labels')
+            .insert(
+              labelIds.map((labelId) => ({
+                task_id: taskId,
+                label_id: labelId,
+                created_at: new Date(),
+                updated_at: new Date(),
+              }))
+            );
+          if (insertLabelsError) throw insertLabelsError;
         }
       }
 
-      // Handle task_assignees junction table (existing code)
-      if ('assignees' in updates) {
-        // Get the array of assignee IDs, or empty array if none provided
-        const assigneeIds = updates.assignees || [];
-        // Remove assignees from updates object since we handle it separately
-        delete updates.assignees;
+      // Handle task_assignees junction table
+      if ('assignees' in payload) {
+        const assigneeIds = payload.assignees || [];
+        delete payload.assignees;
 
-        // Delete all existing task-assignee relationships for this task
-        await supabase.from('task_assignees').delete().eq('task_id', taskId);
+        const { error: deleteAssigneesError } = await supabase
+          .from('task_assignees')
+          .delete()
+          .eq('task_id', taskId);
+        if (deleteAssigneesError) throw deleteAssigneesError;
 
-        // If there are new assignees to add
         if (assigneeIds.length > 0) {
-          // Insert new task-assignee relationships
-          await supabase.from('task_assignees').insert(
-            // Map each assignee ID to a task-assignee relationship object
-            assigneeIds.map((userId) => ({
-              task_id: taskId, // The task being updated
-              user_id: userId, // The user being assigned
-              created_at: new Date(), // When this assignment was created
-              updated_at: new Date(), // When this assignment was last updated
-            }))
-          );
+          const { error: insertAssigneesError } = await supabase
+            .from('task_assignees')
+            .insert(
+              assigneeIds.map((userId) => ({
+                task_id: taskId,
+                user_id: userId,
+                created_at: new Date(),
+                updated_at: new Date(),
+              }))
+            );
+          if (insertAssigneesError) throw insertAssigneesError;
         }
       }
 
       // Update main task if there are any direct table updates
-      if (Object.keys(updates).length > 0) {
+      if (Object.keys(payload).length > 0) {
         const { data, error } = await supabase
           .from('tasks')
-          .update({ ...updates, updated_at: new Date() })
+          .update({ ...payload, updated_at: new Date() })
           .eq('id', taskId)
           .select('*')
           .single();
@@ -191,6 +229,27 @@ export const tasks = {
 
       if (error) throw error;
       return data as ITask;
+    },
+
+    bulkUpdate: async (
+      taskIds: string[],
+      updates: { status_id?: string; priority?: string | null; sprint_id?: string | null }
+    ) => {
+      if (taskIds.length === 0) return;
+      const { error } = await supabase
+        .from('tasks')
+        .update({ ...updates, updated_at: new Date().toISOString() })
+        .in('id', taskIds);
+      if (error) throw error;
+    },
+
+    bulkDelete: async (taskIds: string[]) => {
+      if (taskIds.length === 0) return;
+      const { error } = await supabase
+        .from('tasks')
+        .delete()
+        .in('id', taskIds);
+      if (error) throw error;
     },
   },
 

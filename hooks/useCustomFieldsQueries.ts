@@ -1,7 +1,11 @@
 import { customFields } from '@/utils/customFields';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-export const useCustomFieldsQueries = (projectId: string, taskId?: string) => {
+export const useCustomFieldsQueries = (
+  projectId: string,
+  taskId?: string,
+  projectTaskIds?: string[]
+) => {
   const queryClient = useQueryClient();
 
   // 1. Fetch custom fields definition
@@ -16,6 +20,13 @@ export const useCustomFieldsQueries = (projectId: string, taskId?: string) => {
     queryKey: ['custom-field-values', taskId],
     queryFn: () => customFields.getFieldValues(taskId as string),
     enabled: !!taskId,
+  });
+
+  // 2b. Fetch field values for multiple tasks (for List view columns)
+  const { data: projectValuesList = [] } = useQuery<ITaskCustomFieldValue[]>({
+    queryKey: ['project-custom-field-values', projectId, projectTaskIds?.join(',')],
+    queryFn: () => customFields.getProjectFieldValues(projectTaskIds || []),
+    enabled: !!projectTaskIds && projectTaskIds.length > 0 && fieldsList.length > 0,
   });
 
   // 3. Create a custom field definition
@@ -53,6 +64,7 @@ export const useCustomFieldsQueries = (projectId: string, taskId?: string) => {
     fieldsList,
     isLoadingFields,
     valuesList,
+    projectValuesList,
     isLoadingValues,
     refetchFields,
     createField: createFieldMutation.mutateAsync,

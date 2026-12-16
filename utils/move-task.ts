@@ -1,5 +1,5 @@
 const calculateNewPosition = (before: number, after: number): number => {
-  return Math.floor((before + after) / 2);
+  return (before + after) / 2;
 };
 
 export const canMoveTask = (
@@ -16,8 +16,9 @@ export const canMoveTask = (
 
   // if moving a task with higher priority below a task with lower priority, don't allow it
   if (
-    (overTask.priority?.order as number) >
-    (activeTask.priority?.order as number)
+    overTask.priority?.order !== undefined &&
+    activeTask.priority?.order !== undefined &&
+    overTask.priority.order > activeTask.priority.order
   ) {
     return false;
   }

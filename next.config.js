@@ -1,10 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
-    domains: [
-      'https://vunmyyohwyrqoewpiedy.supabase.co/storage/v1/s3', // Your Supabase storage domain
-      'avatars.githubusercontent.com', // For GitHub avatars
-      'lh3.googleusercontent.com', // For Google avatars
+    remotePatterns: [
+      { protocol: 'https', hostname: 'placehold.jp' },
+      { protocol: 'https', hostname: 'vunmyyohwyrqoewpiedy.supabase.co' },
+      { protocol: 'https', hostname: 'avatars.githubusercontent.com' },
+      { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
     ],
   },
 };

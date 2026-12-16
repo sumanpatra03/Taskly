@@ -18,6 +18,7 @@ import TextEditor from '@/components/TextEditor';
 import { useProjectAccess } from '@/hooks/useProjectAccess';
 import { useAccessStore } from '@/stores/useAccessStore';
 import { ProjectAction } from '@/consts';
+import { PageLoader } from '@/components/PageLoader';
 
 interface ProjectSettingsFormProps {
   project: IProject;
@@ -29,6 +30,7 @@ export function ProjectSettingsForm({ project }: ProjectSettingsFormProps) {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [formData, setFormData] = useState({
     name: project.name,
+    project_key: project.project_key || '',
     description: project.description,
     readme: project.readme,
   });
@@ -38,7 +40,7 @@ export function ProjectSettingsForm({ project }: ProjectSettingsFormProps) {
     projectId: project.id,
   });
 
-  if (isLoading) return <div>Loading...</div>;
+  if (isLoading) return <PageLoader label="Loading project settings..." />;
   if (!can(ProjectAction.VIEW_SETTINGS)) {
     return (
       <div>You don&apos;t have permission to manage project settings.</div>
@@ -98,14 +100,32 @@ export function ProjectSettingsForm({ project }: ProjectSettingsFormProps) {
   return (
     <>
       <div className="space-y-4 max-w-2xl">
-        <div className="space-y-2">
-          <Label>Project Name</Label>
-          <Input
-            value={formData.name}
-            onChange={(e) =>
-              setFormData((prev) => ({ ...prev, name: e.target.value }))
-            }
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="space-y-2 sm:col-span-2">
+            <Label>Project Name</Label>
+            <Input
+              value={formData.name}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, name: e.target.value }))
+              }
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>Project Key</Label>
+            <Input
+              value={formData.project_key}
+              maxLength={8}
+              placeholder="e.g. TSK"
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  project_key: e.target.value
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]/g, ''),
+                }))
+              }
+            />
+          </div>
         </div>
 
         <div className="space-y-2">

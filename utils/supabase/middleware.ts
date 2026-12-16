@@ -19,15 +19,15 @@ export async function updateSession(request: NextRequest) {
   });
 
   const supabase = createServerClient(
-    "https://vunmyyohwyrqoewpiedy.supabase.co"!,
-    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ1bm15eW9od3lycW9ld3BpZWR5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDI5MjM2MTUsImV4cCI6MjA1ODQ5OTYxNX0.FARUNgJOMKNkZXJ_43J9u_1yRoSnXS-xzF4pK0FqpQY"!,
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
         getAll() {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
+          cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           );
           supabaseResponse = NextResponse.next({
@@ -42,13 +42,18 @@ export async function updateSession(request: NextRequest) {
   );
 
   const {
-    data: { session },
-  } = await supabase.auth.getSession();
+    data: { user },
+  } = await supabase.auth.getUser();
 
   const currentPath = request.nextUrl.pathname;
+  const rawNext = request.nextUrl.searchParams.get("next");
+  const safeNext =
+    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+      ? rawNext
+      : "/";
   const nextPath =
     currentPath === "/login" || currentPath === "/create-account"
-      ? request.nextUrl.searchParams.get("next") || "/" // Default to landing page
+      ? safeNext
       : currentPath;
 
   // Check if the current path matches any public path pattern
@@ -59,16 +64,17 @@ export async function updateSession(request: NextRequest) {
     return regex.test(currentPath);
   });
 
-  if (!session && !isPublicPath) {
-    // no user, redirect to login page with current path as next
+  if (!user && !isPublicPath) {
+    // no user, redirect to login page with current path (+ query) as next
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    url.searchParams.set("next", currentPath);
+    url.search = "";
+    url.searchParams.set("next", `${currentPath}${request.nextUrl.search}`);
     return NextResponse.redirect(url);
   }
 
   if (
-    session &&
+    user &&
     (currentPath === "/login" || currentPath === "/create-account")
   ) {
     // For logged in users trying to access auth pages, redirect to the next path

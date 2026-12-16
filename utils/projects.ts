@@ -180,10 +180,13 @@ export const projects = {
           )
         `
         )
-        .eq('project_id', projectId);
+        .eq('project_id', projectId)
+        .eq('invitationStatus', 'accepted');
 
       if (error) throw error;
-      return (data as any[]).map((m) => m.user) as IUser[];
+      return (data as any[])
+        .map((m) => m.user)
+        .filter(Boolean) as IUser[];
     },
     getProjectOwner: async (projectId: string) => {
       const { data, error } = await supabase
@@ -224,7 +227,7 @@ export const projects = {
   },
 
   // User's projects
-  getUserProjects: async (userId: string) => {
+  getUserProjects: async (userId: string, client = supabase) => {
     const query = `
       *,
       tasks (
@@ -246,14 +249,14 @@ export const projects = {
 
     const [ownedProjects, memberProjects] = await Promise.all([
       // Get projects created by user
-      supabase
+      client
         .from('projects')
         .select(query)
         .eq('created_by', userId)
         .order('created_at', { ascending: false }),
 
       // Get projects where user is a member
-      supabase
+      client
         .from('project_members')
         /* Get all fields from the projects table and alias it as 'project' */
         .select(
@@ -265,19 +268,25 @@ export const projects = {
         )
         .eq('user_id', userId)
         .eq('invitationStatus', 'accepted')
-        .order('created_at', { ascending: false })
+        .order('invited_at', { ascending: false })
         .not('project.created_by', 'eq', userId),
     ]);
 
     if (ownedProjects.error) throw ownedProjects.error;
     if (memberProjects.error) throw memberProjects.error;
 
-    // Combine and deduplicate projects
-    const allProjects = [
-      ...ownedProjects.data,
-      ...memberProjects.data.map((row) => row.project),
-    ];
+    // Combine and deduplicate projects by id, filtering out null joins
+    const projectMap = new Map<string, IProjectWithStats>();
+    for (const proj of ownedProjects.data || []) {
+      if (proj?.id) projectMap.set(proj.id, proj as IProjectWithStats);
+    }
+    for (const row of memberProjects.data || []) {
+      const proj = row.project as unknown as IProjectWithStats | null;
+      if (proj?.id && !projectMap.has(proj.id)) {
+        projectMap.set(proj.id, proj);
+      }
+    }
 
-    return allProjects as IProjectWithStats[];
+    return Array.from(projectMap.values());
   },
 };

@@ -26,6 +26,7 @@ ALTER TABLE public.task_custom_field_values ENABLE ROW LEVEL SECURITY;
 
 -- 4. Create RLS policies for task_custom_fields
 -- Check if user is a member of the project
+DROP POLICY IF EXISTS "Allow all members to read custom fields" ON public.task_custom_fields;
 CREATE POLICY "Allow all members to read custom fields" 
 ON public.task_custom_fields FOR SELECT 
 USING (
@@ -41,6 +42,7 @@ USING (
     )
 );
 
+DROP POLICY IF EXISTS "Allow owners and admins to manage custom fields" ON public.task_custom_fields;
 CREATE POLICY "Allow owners and admins to manage custom fields" 
 ON public.task_custom_fields FOR ALL
 USING (
@@ -59,6 +61,7 @@ USING (
 
 -- 5. Create RLS policies for task_custom_field_values
 -- Find project_id from task_id -> tasks.project_id
+DROP POLICY IF EXISTS "Allow all members to read custom field values" ON public.task_custom_field_values;
 CREATE POLICY "Allow all members to read custom field values" 
 ON public.task_custom_field_values FOR SELECT 
 USING (
@@ -76,6 +79,7 @@ USING (
     )
 );
 
+DROP POLICY IF EXISTS "Allow write members to manage custom field values" ON public.task_custom_field_values;
 CREATE POLICY "Allow write members to manage custom field values" 
 ON public.task_custom_field_values FOR ALL
 USING (

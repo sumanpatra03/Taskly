@@ -13,13 +13,14 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
-import { Settings } from 'lucide-react';
+import { Loader2, Settings } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { useParams } from 'next/navigation';
 import { UserCard } from '@/components/UserCard';
 import { useActivityQueries } from '@/hooks/useActivityQueries';
 import { useProjectOwner } from '@/hooks/useProjectOwner';
+import { toast } from '@/components/ui/use-toast';
 
 export const Assignees = () => {
   const params = useParams();
@@ -27,7 +28,9 @@ export const Assignees = () => {
   const { members, reloadProjectTasks } = useProjectQueries(
     params.projectId as string
   );
-  const { task, updateAssignees } = useTaskQueries(selectedTask?.id || '');
+  const { task, updateAssignees, isUpdatingAssignees } = useTaskQueries(
+    selectedTask?.id || ''
+  );
   const { createActivities } = useActivityQueries(selectedTask?.id || '');
   const { user } = useCurrentUser();
   const { owner } = useProjectOwner(params.projectId as string);
@@ -72,14 +75,13 @@ export const Assignees = () => {
   };
 
   const handlePopoverOpenChange = async (open: boolean) => {
-
+    const sortedSelected = [...selectedAssignees].sort();
+    const sortedCurrent = [...(task?.assignees?.map((a) => a.id) || [])].sort();
 
     if (
       !open &&
-      JSON.stringify(selectedAssignees.sort()) !==
-        JSON.stringify(task?.assignees?.map((a) => a.id).sort())
+      JSON.stringify(sortedSelected) !== JSON.stringify(sortedCurrent)
     ) {
-  
       const currentAssignees = task?.assignees?.map((a) => a.id) || [];
       const newAssignees = selectedAssignees;
 
@@ -91,11 +93,19 @@ export const Assignees = () => {
         (id) => !newAssignees.includes(id)
       );
 
-     
-
-      // Update the assignees first
-      await updateAssignees(selectedAssignees);
-      await reloadProjectTasks();
+      try {
+        // Update the assignees first
+        await updateAssignees(selectedAssignees);
+        await reloadProjectTasks();
+      } catch {
+        setSelectedAssignees(currentAssignees);
+        toast({
+          title: 'Failed to update assignees',
+          variant: 'destructive',
+        });
+        setIsOpen(open);
+        return;
+      }
 
       // Create activities for both additions and removals
       const activities: {
@@ -213,26 +223,33 @@ export const Assignees = () => {
 
   const handleAssignSelf = async () => {
     if (user?.id) {
-      await updateAssignees([user.id]);
-      await reloadProjectTasks();
+      try {
+        await updateAssignees([user.id]);
+        await reloadProjectTasks();
 
-      // Create self-assignment activity
-      await createActivities([
-        {
-          task_id: selectedTask?.id as string,
-          user_id: user.id,
-          content: [
-            {
-              type: 'user',
-              id: user.id,
-            },
-            'self-assigned this on',
-            { type: 'date', value: new Date().toISOString() },
-          ],
-        },
-      ]);
+        // Create self-assignment activity
+        await createActivities([
+          {
+            task_id: selectedTask?.id as string,
+            user_id: user.id,
+            content: [
+              {
+                type: 'user',
+                id: user.id,
+              },
+              'self-assigned this on',
+              { type: 'date', value: new Date().toISOString() },
+            ],
+          },
+        ]);
 
-      setSelectedAssignees([user.id]);
+        setSelectedAssignees([user.id]);
+      } catch {
+        toast({
+          title: 'Failed to assign task',
+          variant: 'destructive',
+        });
+      }
     }
   };
 
@@ -245,7 +262,10 @@ export const Assignees = () => {
   return (
     <>
       <div className="flex justify-between items-center text-gray-500">
-        <span className="text-xs">Assignees</span>
+        <span className="text-xs flex items-center gap-1.5">
+          Assignees
+          {isUpdatingAssignees && <Loader2 className="w-3 h-3 animate-spin" />}
+        </span>
         <Popover open={isOpen} onOpenChange={handlePopoverOpenChange}>
           <PopoverTrigger>
             <Settings className="w-4 h-4" />

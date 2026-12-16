@@ -23,6 +23,9 @@ interface TaskDetailsContextType {
       | { id: string; label: string; color: string; order: number }
       | undefined
   ) => void;
+  updateTaskSprint?: (taskId: string, sprintId: string | null) => void;
+  updateTaskIssueType?: (taskId: string, issueType: IssueType) => void;
+  updateTaskParent?: (taskId: string, parentTaskId: string | null) => void;
 }
 
 const TaskDetailsContext = createContext<TaskDetailsContextType | undefined>(
@@ -99,6 +102,27 @@ export function TaskDetailsProvider({
     onTaskUpdate?.(taskId, { priority });
   };
 
+  const updateTaskSprint = (taskId: string, sprintId: string | null) => {
+    setSelectedTask((prev) =>
+      prev?.id === taskId ? { ...prev, sprint_id: sprintId } : prev
+    );
+    onTaskUpdate?.(taskId, { sprint_id: sprintId });
+  };
+
+  const updateTaskIssueType = (taskId: string, issueType: IssueType) => {
+    setSelectedTask((prev) =>
+      prev?.id === taskId ? { ...prev, issue_type: issueType } : prev
+    );
+    onTaskUpdate?.(taskId, { issue_type: issueType });
+  };
+
+  const updateTaskParent = (taskId: string, parentTaskId: string | null) => {
+    setSelectedTask((prev) =>
+      prev?.id === taskId ? { ...prev, parent_task_id: parentTaskId } : prev
+    );
+    onTaskUpdate?.(taskId, { parent_task_id: parentTaskId });
+  };
+
   return (
     <TaskDetailsContext.Provider
       value={{
@@ -113,6 +137,9 @@ export function TaskDetailsProvider({
         updateTaskLabels,
         updateTaskSize,
         updateTaskPriority,
+        updateTaskSprint,
+        updateTaskIssueType,
+        updateTaskParent,
       }}
     >
       {children}
