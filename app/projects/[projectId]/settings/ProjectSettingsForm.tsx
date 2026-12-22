@@ -31,7 +31,10 @@ export function ProjectSettingsForm({ project }: ProjectSettingsFormProps) {
   const [formData, setFormData] = useState({
     name: project.name,
     project_key: project.project_key || '',
+    start_date: project.start_date || '',
+    end_date: project.end_date || '',
     description: project.description,
+    environment: project.environment || '',
     readme: project.readme,
   });
   const { toast } = useToast();
@@ -50,7 +53,11 @@ export function ProjectSettingsForm({ project }: ProjectSettingsFormProps) {
   const handleUpdateProject = async () => {
     try {
       setIsSaving(true);
-      await projects.management.update(project.id, formData);
+      await projects.management.update(project.id, {
+        ...formData,
+        start_date: formData.start_date || null,
+        end_date: formData.end_date || null,
+      });
       toast({
         title: 'Success',
         description: 'Project settings updated successfully',
@@ -128,6 +135,29 @@ export function ProjectSettingsForm({ project }: ProjectSettingsFormProps) {
           </div>
         </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Start Date</Label>
+            <Input
+              type="date"
+              value={formData.start_date}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, start_date: e.target.value }))
+              }
+            />
+          </div>
+          <div className="space-y-2">
+            <Label>End Date</Label>
+            <Input
+              type="date"
+              value={formData.end_date}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, end_date: e.target.value }))
+              }
+            />
+          </div>
+        </div>
+
         <div className="space-y-2">
           <Label>Description</Label>
           <Textarea
@@ -135,6 +165,17 @@ export function ProjectSettingsForm({ project }: ProjectSettingsFormProps) {
             onChange={(e) =>
               setFormData((prev) => ({ ...prev, description: e.target.value }))
             }
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label>Environment (Staging / Prod URLs & Notes)</Label>
+          <TextEditor
+            content={formData.environment}
+            onChange={(text) =>
+              setFormData((prev) => ({ ...prev, environment: text }))
+            }
+            isEditable
           />
         </div>
 

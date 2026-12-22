@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
-import { Calendar, Loader2, Trash2 } from 'lucide-react';
+import { Calendar, Flag, Loader2, Trash2 } from 'lucide-react';
 import { useProjectQueries } from '@/hooks/useProjectQueries';
 import { useSprintQueries } from '@/hooks/useSprintQueries';
 import { useCustomFieldsQueries } from '@/hooks/useCustomFieldsQueries';
@@ -14,6 +14,7 @@ import { prefetchTask } from '@/hooks/useTaskQueries';
 import { ProjectAction } from '@/consts';
 import { tasks as tasksUtils } from '@/utils/tasks';
 import { sortTasks } from '@/utils/sort';
+import { isTaskOverdue, shouldPromoteToBug } from '@/lib/pms-helpers';
 import { PageLoader } from '@/components/PageLoader';
 import { CustomFieldTagRenderer } from '@/components/CustomFieldTagRenderer';
 import { IssueTypeIcon } from '@/components/IssueTypeIcon';
@@ -88,6 +89,7 @@ const ListRow = ({
   const status = statuses.find((s) => s.id === task.status_id);
   const sprint = sprints.find((s) => s.id === task.sprint_id);
   const selectableSprints = sprints.filter((s) => s.status !== 'completed');
+  const overdue = isTaskOverdue(task.endDate, status?.label);
 
   const handleOpen = async () => {
     if (!task.id || isOpening) return;
@@ -135,6 +137,15 @@ const ListRow = ({
               <Loader2 className="w-3 h-3 animate-spin text-primary shrink-0" />
             )}
           </button>
+          {overdue && (
+            <span
+              className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[9px] font-bold uppercase shrink-0"
+              title="Overdue — past tentative end date"
+            >
+              <Flag className="w-2.5 h-2.5" />
+              Overdue
+            </span>
+          )}
           <div className="hidden xl:flex items-center gap-1 shrink-0">
             {task.labels?.slice(0, 2).map((l) => (
               <LabelBadge key={l.id} color={l.color} labelText={l.label} />
@@ -384,8 +395,8 @@ export const TaskListView = ({
     [projectTasks]
   );
   const filteredTasks = useMemo(
-    () => filterProjectTasks(sortedTasks, filters, user?.id),
-    [sortedTasks, filters, user?.id]
+    () => filterProjectTasks(sortedTasks, filters, user?.id, statuses),
+    [sortedTasks, filters, user?.id, statuses]
   );
 
   const handleTaskUpdate = async (
@@ -411,6 +422,21 @@ export const TaskListView = ({
   ) => {
     try {
       await tasksUtils.board.bulkUpdate([taskId], updates);
+      if (updates.status_id) {
+        const targetStatus = statuses.find((s) => s.id === updates.status_id);
+        const currentTask = sortedTasks.find((t) => t.id === taskId);
+        if (
+          currentTask &&
+          currentTask.issue_type !== 'bug' &&
+          shouldPromoteToBug(targetStatus?.label)
+        ) {
+          await tasksUtils.details.update(taskId, { issue_type: 'bug' });
+          toast({
+            title: 'Auto-promoted to Bug',
+            description: `Moved to "${targetStatus?.label}" — issue type updated to Bug.`,
+          });
+        }
+      }
       await reloadProjectTasks();
       queryClient.invalidateQueries({ queryKey: ['task', taskId] });
     } catch {

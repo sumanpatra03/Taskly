@@ -10,13 +10,14 @@ import { CSS } from '@dnd-kit/utilities';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTaskDetails } from './TaskDetailsContext';
 import { useState } from 'react';
-import { AlertOctagon, Loader2 } from 'lucide-react';
+import { AlertOctagon, Flag, Loader2 } from 'lucide-react';
 
 interface Props {
   item: ITaskWithOptions;
   projectName: string;
   index: number;
   isBlocked?: boolean;
+  isOverdue?: boolean;
 }
 
 export const TaskItem = ({
@@ -24,6 +25,7 @@ export const TaskItem = ({
   projectName,
   index,
   isBlocked = false,
+  isOverdue = false,
 }: Props) => {
   const queryClient = useQueryClient();
   const { openDrawer } = useTaskDetails();
@@ -91,6 +93,15 @@ export const TaskItem = ({
               >
                 <AlertOctagon className="w-2.5 h-2.5" />
                 Blocked
+              </span>
+            )}
+            {isOverdue && (
+              <span
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-[9px] font-bold uppercase"
+                title="Overdue — past tentative end date"
+              >
+                <Flag className="w-2.5 h-2.5" />
+                Overdue
               </span>
             )}
           </div>

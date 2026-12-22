@@ -20,7 +20,9 @@ import { useParams } from 'next/navigation';
 import { UserCard } from '@/components/UserCard';
 import { useActivityQueries } from '@/hooks/useActivityQueries';
 import { useProjectOwner } from '@/hooks/useProjectOwner';
+import { useTaskAssigneeRoles } from '@/hooks/usePmsQueries';
 import { toast } from '@/components/ui/use-toast';
+import { isMissingSchemaError } from '@/lib/pms-helpers';
 
 export const Assignees = () => {
   const params = useParams();
@@ -34,6 +36,34 @@ export const Assignees = () => {
   const { createActivities } = useActivityQueries(selectedTask?.id || '');
   const { user } = useCurrentUser();
   const { owner } = useProjectOwner(params.projectId as string);
+  const { assigneeRoles, updateAssigneeRole } = useTaskAssigneeRoles(
+    selectedTask?.id || ''
+  );
+
+  const roleByUserId = useMemo(() => {
+    const map = new Map<string, AssignmentRole>();
+    for (const r of assigneeRoles) {
+      map.set(r.user_id, r.assignment_role);
+    }
+    return map;
+  }, [assigneeRoles]);
+
+  const handleToggleRole = async (userId: string) => {
+    const current: AssignmentRole = roleByUserId.get(userId) || 'developer';
+    const next: AssignmentRole = current === 'developer' ? 'tester' : 'developer';
+    try {
+      await updateAssigneeRole({ userId, role: next });
+      toast({ title: `Updated role to ${next === 'tester' ? 'Tester' : 'Developer'}` });
+    } catch (err) {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to update role',
+        description: isMissingSchemaError(err)
+          ? 'Run supabase_pms_features_migration.sql in Supabase first.'
+          : undefined,
+      });
+    }
+  };
 
   const [filter, setFilter] = useState('');
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
@@ -304,16 +334,35 @@ export const Assignees = () => {
       <div className="text-xs pt-2 pb-4">
         {task?.assignees && task.assignees.length > 0 ? (
           <div className="flex flex-col gap-2">
-            {task.assignees.map((assignee) => (
-              <UserCard
-                key={assignee.id}
-                id={assignee.id}
-                name={assignee.name}
-                avatarUrl={assignee.avatar}
-                description={assignee.description}
-                links={assignee.links}
-              />
-            ))}
+            {task.assignees.map((assignee) => {
+              const role = roleByUserId.get(assignee.id) || 'developer';
+              return (
+                <div
+                  key={assignee.id}
+                  className="flex items-center justify-between gap-2"
+                >
+                  <UserCard
+                    id={assignee.id}
+                    name={assignee.name}
+                    avatarUrl={assignee.avatar}
+                    description={assignee.description}
+                    links={assignee.links}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleToggleRole(assignee.id)}
+                    title="Click to toggle Developer / Tester"
+                    className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase border transition-colors ${
+                      role === 'tester'
+                        ? 'bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800'
+                        : 'bg-sky-100 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800'
+                    }`}
+                  >
+                    {role === 'tester' ? 'QA' : 'Dev'}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <>

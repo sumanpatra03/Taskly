@@ -1,6 +1,9 @@
 'use client';
 import {
+  BookOpen,
+  CheckSquare,
   CircleUser,
+  Clock,
   CreditCard,
   LogOut,
   Plus,
@@ -93,6 +96,27 @@ export function UserMenu({ user }: UserMenuProps) {
             <Link href="/projects" className="w-full cursor-pointer">
               <CreditCard className="mr-2 h-4 w-4" />
               <span>Projects</span>
+            </Link>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem asChild>
+            <Link href="/my-tasks" className="w-full cursor-pointer">
+              <CheckSquare className="mr-2 h-4 w-4" />
+              <span>My Tasks</span>
+            </Link>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem asChild>
+            <Link href="/timesheets" className="w-full cursor-pointer">
+              <Clock className="mr-2 h-4 w-4" />
+              <span>Time Sheets</span>
+            </Link>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem asChild>
+            <Link href="/kb" className="w-full cursor-pointer">
+              <BookOpen className="mr-2 h-4 w-4" />
+              <span>Knowledge Base</span>
             </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>

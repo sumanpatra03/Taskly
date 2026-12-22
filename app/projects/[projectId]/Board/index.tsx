@@ -104,7 +104,8 @@ export const Board: React.FC<Props> = ({
   const visibleBoardTasks = filterProjectTasks(
     sprintFilteredTasks,
     filters,
-    user?.id
+    user?.id,
+    columns
   );
 
   const allMembers = React.useMemo(() => {
@@ -370,7 +371,9 @@ export const Board: React.FC<Props> = ({
             )}
           >
             <DndContext
-              onDragEnd={(event) => handleDragEnd(event, sortedTasks, setTasks)}
+              onDragEnd={(event) =>
+                handleDragEnd(event, sortedTasks, setTasks, columns)
+              }
               onDragStart={handleDragStart}
               onDragOver={(event) => handleDragOver(event)}
               onDragCancel={handleDragCancel}

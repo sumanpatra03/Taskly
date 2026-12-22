@@ -3,8 +3,13 @@ import { useTaskDetails } from '../Board/TaskDetailsContext';
 import { useProjectQueries } from '@/hooks/useProjectQueries';
 import { useSprintQueries } from '@/hooks/useSprintQueries';
 import { useTaskQueries, DateUpdates } from '@/hooks/useTaskQueries';
+import { useModulesQueries } from '@/hooks/usePmsQueries';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { useParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { isMissingSchemaError, isTaskOverdue } from '@/lib/pms-helpers';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,7 +23,7 @@ import { CustomFieldTagRenderer } from '@/components/CustomFieldTagRenderer';
 import { IssueTypeIcon } from '@/components/IssueTypeIcon';
 import { toast } from '@/components/ui/use-toast';
 import { tasks as tasksUtils } from '@/utils/tasks';
-import { Loader2 } from 'lucide-react';
+import { Flag, Loader2 } from 'lucide-react';
 
 export const Project = () => {
   const params = useParams();
@@ -248,8 +253,51 @@ export const Project = () => {
     }
   };
 
+  const queryClient = useQueryClient();
+  const { modulesList, featuresList } = useModulesQueries(projectId);
+  const [apiOrDb, setApiOrDb] = useState('');
+  const [isUpdatingPmsMeta, setIsUpdatingPmsMeta] = useState(false);
+
+  useEffect(() => {
+    setApiOrDb(task?.api_or_db || '');
+  }, [task?.api_or_db]);
+
+  const handlePmsFieldUpdate = async (
+    updates: Partial<
+      Pick<ITask, 'actual_start_date' | 'actual_end_date' | 'api_or_db' | 'module_id' | 'feature_id'>
+    >
+  ) => {
+    if (!selectedTask?.id) return;
+    try {
+      setIsUpdatingPmsMeta(true);
+      await tasksUtils.details.update(selectedTask.id, updates);
+      queryClient.invalidateQueries({ queryKey: ['task', selectedTask.id] });
+    } catch (err) {
+      toast({
+        variant: 'destructive',
+        title: 'Failed to update field',
+        description: isMissingSchemaError(err)
+          ? 'Run supabase_pms_features_migration.sql in Supabase first.'
+          : undefined,
+      });
+    } finally {
+      setIsUpdatingPmsMeta(false);
+    }
+  };
+
   const startDate = task?.startDate ? new Date(task.startDate) : undefined;
   const endDate = task?.endDate ? new Date(task.endDate) : undefined;
+  const actualStartDate = task?.actual_start_date
+    ? new Date(task.actual_start_date)
+    : undefined;
+  const actualEndDate = task?.actual_end_date
+    ? new Date(task.actual_end_date)
+    : undefined;
+  const overdue = isTaskOverdue(task?.endDate, currentStatus?.label);
+  const currentFeature = featuresList.find((f) => f.id === task?.feature_id);
+  const currentModule = modulesList.find(
+    (m) => m.id === (task?.module_id || currentFeature?.module_id)
+  );
 
   const sortedPriorities = [...(priorities || [])].sort(
     (a, b) => a.order - b.order
@@ -263,14 +311,24 @@ export const Project = () => {
         <p className="text-xs py-1">{projectName}</p>
       </div>
 
-      <div className="flex gap-8 items-center text-gray-500">
-        <span className="text-xs">Status</span>
+      <div className="flex gap-3 items-center flex-wrap text-gray-500">
+        <span className="text-xs mr-4">Status</span>
         <Badge
           variant="secondary"
           className="text-[11px] bg-blue-100 text-blue-700 border-blue-300 dark:text-blue-300 dark:bg-blue-950 border dark:border-blue-800"
         >
           {currentStatus?.label || 'None'}
         </Badge>
+        {overdue && (
+          <Badge
+            variant="destructive"
+            className="text-[10px] px-1.5 py-0 gap-1"
+            title="Past tentative end date"
+          >
+            <Flag className="w-2.5 h-2.5" />
+            Overdue
+          </Badge>
+        )}
       </div>
 
       <div className="flex justify-between items-center text-gray-500 pt-3 pb-1">
@@ -461,7 +519,7 @@ export const Project = () => {
 
       <div className="flex justify-between text-gray-500 py-2">
         <span className="text-xs flex items-center gap-1.5">
-          Start date
+          Tentative start
           {isUpdatingDates && <Loader2 className="w-3 h-3 animate-spin" />}
         </span>
         <DatePicker
@@ -470,14 +528,105 @@ export const Project = () => {
         />
       </div>
 
-      <div className="flex justify-between text-gray-500 pt-2 pb-4">
+      <div className="flex justify-between text-gray-500 py-2">
         <span className="text-xs flex items-center gap-1.5">
-          End date
+          Tentative end
           {isUpdatingDates && <Loader2 className="w-3 h-3 animate-spin" />}
         </span>
         <DatePicker
           date={endDate}
           onSelect={(date) => handleDateChange('endDate', date)}
+        />
+      </div>
+
+      <div className="flex justify-between text-gray-500 py-2">
+        <span className="text-xs flex items-center gap-1.5">
+          Actual start
+          {isUpdatingPmsMeta && <Loader2 className="w-3 h-3 animate-spin" />}
+        </span>
+        <DatePicker
+          date={actualStartDate}
+          onSelect={(date) =>
+            handlePmsFieldUpdate({
+              actual_start_date: date ? date.toISOString() : null,
+            })
+          }
+        />
+      </div>
+
+      <div className="flex justify-between text-gray-500 py-2">
+        <span className="text-xs flex items-center gap-1.5">
+          Actual end
+          {isUpdatingPmsMeta && <Loader2 className="w-3 h-3 animate-spin" />}
+        </span>
+        <DatePicker
+          date={actualEndDate}
+          onSelect={(date) =>
+            handlePmsFieldUpdate({
+              actual_end_date: date ? date.toISOString() : null,
+            })
+          }
+        />
+      </div>
+
+      {(modulesList.length > 0 || featuresList.length > 0) && (
+        <div className="flex justify-between items-center text-gray-500 py-2 gap-2">
+          <span className="text-xs shrink-0">Feature</span>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-slate-100/80 dark:hover:bg-slate-800/80 px-2 py-0.5 rounded transition-colors max-w-[140px] truncate">
+              {currentFeature
+                ? `${currentModule ? `${currentModule.name} / ` : ''}${currentFeature.title}`
+                : 'None'}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="mr-4 max-w-[240px]">
+              <DropdownMenuLabel className="text-xs">
+                Link Module / Feature
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() =>
+                  handlePmsFieldUpdate({ module_id: null, feature_id: null })
+                }
+              >
+                <span className="text-xs">None</span>
+              </DropdownMenuItem>
+              {featuresList.map((feat) => {
+                const mod = modulesList.find((m) => m.id === feat.module_id);
+                return (
+                  <DropdownMenuItem
+                    key={feat.id}
+                    onClick={() =>
+                      handlePmsFieldUpdate({
+                        module_id: feat.module_id,
+                        feature_id: feat.id,
+                      })
+                    }
+                    className="text-xs"
+                  >
+                    <span className="truncate">
+                      {mod ? `${mod.name} / ` : ''}
+                      {feat.title}
+                    </span>
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
+
+      <div className="space-y-1 pt-2 pb-4 text-gray-500">
+        <span className="text-xs">API / DB Reference</span>
+        <Input
+          value={apiOrDb}
+          onChange={(e) => setApiOrDb(e.target.value)}
+          onBlur={() => {
+            if ((task?.api_or_db || '') !== apiOrDb.trim()) {
+              handlePmsFieldUpdate({ api_or_db: apiOrDb.trim() || null });
+            }
+          }}
+          placeholder="e.g. POST /api/orders, orders table"
+          className="h-7 text-xs bg-muted/40"
         />
       </div>
     </>

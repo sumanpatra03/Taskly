@@ -36,6 +36,9 @@ interface IProject {
   readme: string;
   project_key?: string | null;
   issue_counter?: number;
+  start_date?: string | null;
+  end_date?: string | null;
+  environment?: string | null;
   created_by: string;
   created_at: Date;
   updated_at: Date;
@@ -129,6 +132,9 @@ interface ITask {
   issue_key?: string | null;
   issue_type?: IssueType;
   parent_task_id?: string | null;
+  module_id?: string | null;
+  feature_id?: string | null;
+  api_or_db?: string | null;
   title: string;
   description: string;
   labels: string[];
@@ -136,6 +142,8 @@ interface ITask {
   size: string | null;
   startDate: Date | null;
   endDate: Date | null;
+  actual_start_date?: Date | string | null;
+  actual_end_date?: Date | string | null;
   created_at: Date;
   updated_at: Date;
   created_by: string;
@@ -288,4 +296,160 @@ interface ITaskCustomFieldValue {
   value: string | null;
   created_at?: Date;
   updated_at?: Date;
+}
+
+// ==========================================
+// PMS Extension Types
+// ==========================================
+type AssignmentRole = 'developer' | 'tester';
+
+type ApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+type TestCasePriority = 'high' | 'medium' | 'low';
+type TestCaseStatus = 'not_tested' | 'passed' | 'failed' | 'blocked';
+
+type ReviewStatus = 'pending' | 'approved' | 'changes_requested' | 'rejected';
+
+interface IAttachmentItem {
+  id: string;
+  name: string;
+  url: string;
+  uploaded_at?: string;
+}
+
+interface IModule {
+  id: string;
+  project_id: string;
+  name: string;
+  description: string;
+  created_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface IFeature {
+  id: string;
+  project_id: string;
+  module_id: string;
+  title: string;
+  description: string;
+  planned: boolean;
+  frontend_doc: string;
+  backend_doc: string;
+  created_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface IApiDoc {
+  id: string;
+  project_id: string;
+  feature_id: string;
+  name: string;
+  endpoint: string;
+  method: ApiMethod;
+  auth_required: boolean;
+  description: string;
+  parameters: string;
+  response: string;
+  notes: string;
+  created_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface ITestCase {
+  id: string;
+  project_id: string;
+  task_id: string;
+  written_by?: string | null;
+  author?: Pick<IUser, 'id' | 'name' | 'avatar'> | null;
+  task?: { id: string; title: string; issue_key?: string | null } | null;
+  title: string;
+  test_steps: string;
+  expected_result: string;
+  actual_result: string;
+  start_date?: string | null;
+  end_date?: string | null;
+  priority: TestCasePriority;
+  status: TestCaseStatus;
+  comments: string;
+  attachments: IAttachmentItem[];
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface ITaskReview {
+  id: string;
+  project_id: string;
+  task_id: string;
+  reviewer_id?: string | null;
+  reviewer?: Pick<IUser, 'id' | 'name' | 'avatar'> | null;
+  task?: { id: string; title: string; issue_key?: string | null } | null;
+  comments: string;
+  status: ReviewStatus;
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface ITimeSheet {
+  id: string;
+  user_id: string;
+  project_id?: string | null;
+  task_id?: string | null;
+  date: string;
+  is_holiday: boolean;
+  from_time?: string | null;
+  to_time?: string | null;
+  duration_minutes: number;
+  note: string;
+  user?: Pick<IUser, 'id' | 'name' | 'avatar' | 'email'> | null;
+  project?: { id: string; name: string; project_key?: string | null } | null;
+  task?: {
+    id: string;
+    title: string;
+    issue_key?: string | null;
+    issue_type?: IssueType;
+  } | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface IKnowledgeBaseDoc {
+  id: string;
+  kb_number?: number;
+  project_id?: string | null;
+  title: string;
+  description: string;
+  tags: string[];
+  attachments: IAttachmentItem[];
+  created_by?: string | null;
+  author?: Pick<IUser, 'id' | 'name' | 'avatar'> | null;
+  project?: { id: string; name: string; project_key?: string | null } | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+interface ITaskAssigneeWithRole {
+  user_id: string;
+  assignment_role: AssignmentRole;
+  assigned_by?: string | null;
+}
+
+interface IMyTaskItem {
+  id: string;
+  title: string;
+  issue_key?: string | null;
+  issue_type?: IssueType;
+  project_id: string;
+  project_name: string;
+  status_id: string;
+  status_label?: string;
+  status_color?: string;
+  startDate?: string | null;
+  endDate?: string | null;
+  actual_start_date?: string | null;
+  actual_end_date?: string | null;
+  roles: AssignmentRole[];
+  assignees: Pick<IUser, 'id' | 'name' | 'avatar'>[];
 }
