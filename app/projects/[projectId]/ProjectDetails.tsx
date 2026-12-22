@@ -8,13 +8,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  BookOpen,
   CalendarRange,
-  ClipboardCheck,
-  Clock,
   Ellipsis,
   Kanban,
-  Layers,
   LineChart,
   ListTodo,
   Settings,
@@ -25,10 +21,6 @@ import { Board } from './Board';
 import { Backlog } from './Backlog';
 import { TaskListView } from './List';
 import { TimelineView } from './Timeline';
-import { ModulesView } from './Modules';
-import { QAView } from './QA';
-import { TimeTeamView } from './Time';
-import { KnowledgeBaseView } from './Docs';
 import { useProjectAccess } from '@/hooks/useProjectAccess';
 import { useSprintQueries } from '@/hooks/useSprintQueries';
 import { ProjectAction } from '@/consts';
@@ -40,15 +32,7 @@ interface ProjectDetailsProps {
   statuses: IStatus[];
 }
 
-type ProjectView =
-  | 'board'
-  | 'backlog'
-  | 'list'
-  | 'timeline'
-  | 'modules'
-  | 'qa'
-  | 'time'
-  | 'docs';
+type ProjectView = 'board' | 'backlog' | 'list' | 'timeline';
 
 export const ProjectDetails = ({
   projectName,
@@ -80,26 +64,6 @@ export const ProjectDetails = ({
       id: 'timeline',
       label: 'Timeline',
       icon: <CalendarRange className="w-3.5 h-3.5" />,
-    },
-    {
-      id: 'modules',
-      label: 'Modules',
-      icon: <Layers className="w-3.5 h-3.5" />,
-    },
-    {
-      id: 'qa',
-      label: 'QA',
-      icon: <ClipboardCheck className="w-3.5 h-3.5" />,
-    },
-    {
-      id: 'time',
-      label: 'Time & Team',
-      icon: <Clock className="w-3.5 h-3.5" />,
-    },
-    {
-      id: 'docs',
-      label: 'Docs',
-      icon: <BookOpen className="w-3.5 h-3.5" />,
     },
   ];
 
@@ -212,12 +176,6 @@ export const ProjectDetails = ({
             statuses={statuses}
           />
         )}
-        {activeView === 'modules' && <ModulesView projectId={projectId} />}
-        {activeView === 'qa' && <QAView projectId={projectId} />}
-        {activeView === 'time' && (
-          <TimeTeamView projectId={projectId} statuses={statuses} />
-        )}
-        {activeView === 'docs' && <KnowledgeBaseView projectId={projectId} />}
       </div>
     </div>
   );

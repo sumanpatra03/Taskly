@@ -20,7 +20,6 @@ import { ColumnMenuOptions } from './ColumnMenuOptions';
 import { TaskItem } from './TaskItem';
 import { useDroppable } from '@dnd-kit/core';
 import { getLowestColumnPosition } from '@/utils/sort';
-import { isTaskOverdue } from '@/lib/pms-helpers';
 import {
   Tooltip,
   TooltipContent,
@@ -208,7 +207,6 @@ export const ColumnContainer = ({
               projectName={projectName}
               index={index}
               isBlocked={!!item.id && !!blockedTaskIds?.has(item.id)}
-              isOverdue={isTaskOverdue(item.endDate, column.label)}
             />
           ))}
         </div>

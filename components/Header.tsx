@@ -62,44 +62,12 @@ export const Header = ({ className }: HeaderProps) => {
       )}
     >
       <div className="container flex h-16 items-center justify-between">
-        <div className="flex items-center gap-6">
-          <Link
-            href={user ? '/projects' : '/'}
-            className="flex items-center space-x-2 font-bold text-xl hover:text-primary transition-colors"
-          >
-            Taskly
-          </Link>
-
-          {user && (
-            <nav className="hidden md:flex items-center gap-1 text-sm">
-              {[
-                { href: '/projects', label: 'Projects' },
-                { href: '/my-tasks', label: 'My Tasks' },
-                { href: '/timesheets', label: 'Time Sheets' },
-                { href: '/kb', label: 'Knowledge Base' },
-              ].map((item) => {
-                const isActive =
-                  item.href === '/projects'
-                    ? pathname.startsWith('/projects')
-                    : pathname.startsWith(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      'px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors',
-                      isActive
-                        ? 'bg-muted text-foreground'
-                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
-                    )}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </nav>
-          )}
-        </div>
+        <Link
+          href={user ? '/projects' : '/'}
+          className="flex items-center space-x-2 font-bold text-xl hover:text-primary transition-colors"
+        >
+          Taskly
+        </Link>
 
         <div className="flex items-center gap-4">
           {user ? (

@@ -15,19 +15,16 @@ import { Badge } from '@/components/ui/badge';
 import {
   ChevronDown,
   FilterX,
-  Flag,
   Search,
   User as UserIcon,
   UserX,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { isTaskOverdue } from '@/lib/pms-helpers';
 
 export interface TaskFilters {
   search: string;
   onlyMine: boolean;
   unassigned: boolean;
-  onlyOverdue?: boolean;
   assigneeId: string | null;
   priorityId: string | null;
   labelId: string | null;
@@ -38,7 +35,6 @@ export const defaultTaskFilters: TaskFilters = {
   search: '',
   onlyMine: false,
   unassigned: false,
-  onlyOverdue: false,
   assigneeId: null,
   priorityId: null,
   labelId: null,
@@ -48,11 +44,9 @@ export const defaultTaskFilters: TaskFilters = {
 export function filterProjectTasks(
   tasks: ITaskWithOptions[],
   filters: TaskFilters,
-  currentUserId?: string | null,
-  statuses?: IStatus[]
+  currentUserId?: string | null
 ): ITaskWithOptions[] {
   const q = filters.search.trim().toLowerCase();
-  const statusMap = statuses ? new Map(statuses.map((s) => [s.id, s])) : null;
 
   return tasks.filter((task) => {
     if (q) {
@@ -70,12 +64,6 @@ export function filterProjectTasks(
 
     if (filters.unassigned) {
       if (task.assignees && task.assignees.length > 0) return false;
-    }
-
-    if (filters.onlyOverdue) {
-      const statusLabel =
-        statusMap && task.status_id ? statusMap.get(task.status_id)?.label : null;
-      if (!isTaskOverdue(task.endDate, statusLabel)) return false;
     }
 
     if (filters.assigneeId) {
@@ -126,7 +114,6 @@ export const TaskFilterBar = ({
   const activeCount =
     (filters.onlyMine ? 1 : 0) +
     (filters.unassigned ? 1 : 0) +
-    (filters.onlyOverdue ? 1 : 0) +
     (filters.assigneeId ? 1 : 0) +
     (filters.priorityId ? 1 : 0) +
     (filters.labelId ? 1 : 0) +
@@ -186,23 +173,6 @@ export const TaskFilterBar = ({
         >
           <UserX className="w-3.5 h-3.5" />
           <span>Unassigned</span>
-        </Button>
-
-        {/* Overdue Quick Toggle */}
-        <Button
-          type="button"
-          size="sm"
-          variant={filters.onlyOverdue ? 'destructive' : 'outline'}
-          onClick={() =>
-            onChange({
-              ...filters,
-              onlyOverdue: !filters.onlyOverdue,
-            })
-          }
-          className="h-8 text-xs gap-1.5"
-        >
-          <Flag className="w-3.5 h-3.5" />
-          <span>Overdue</span>
         </Button>
 
         {/* Assignee Dropdown */}

@@ -16,9 +16,6 @@ import { Project } from './Project';
 import { TaskLabels } from './TaskLabels';
 import { Subtasks } from './Subtasks';
 import { TaskDependencies } from './TaskDependencies';
-import { TestCases } from './TestCases';
-import { CodeReviews } from './CodeReviews';
-import { TaskTimeLogs } from './TaskTimeLogs';
 import { Estimate } from './Estimate';
 import { CustomFieldsSidebar } from './CustomFieldsSidebar';
 import { useTaskDetails } from '../Board/TaskDetailsContext';
@@ -173,8 +170,6 @@ export const TaskDetails = () => {
         <TaskDescription />
         <Subtasks />
         <TaskDependencies />
-        <TestCases />
-        <CodeReviews />
         <div className="border-l pt-4 ml-8">
           {(isLoadingActivities || isLoadingComments) &&
             timelineItems.length === 0 && (
@@ -200,8 +195,6 @@ export const TaskDetails = () => {
         <Assignees />
         <Separator />
         <Estimate />
-        <Separator />
-        <TaskTimeLogs />
         <Separator />
         <TaskLabels />
         <Separator />

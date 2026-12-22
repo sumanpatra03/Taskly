@@ -3,7 +3,6 @@ import { useActivityQueries } from '@/hooks/useActivityQueries';
 import { useCurrentUser } from '@/hooks/useCurrentUser';
 import { canMoveTask, moveTaskDown, moveTaskUp } from '@/utils/move-task';
 import { tasks as tasksUtils } from '@/utils/tasks';
-import { shouldPromoteToBug } from '@/lib/pms-helpers';
 import {
   DragEndEvent,
   DragOverEvent,
@@ -519,38 +518,10 @@ export const useBoardDragAndDrop = () => {
     setOverColumnId(null);
   };
 
-  const maybePromoteToBug = async (
-    taskId: string,
-    targetStatusId: string | null,
-    activeTaskItem: ITaskWithOptions | undefined,
-    setTasks: SetTasksFunction,
-    statuses?: IStatus[]
-  ) => {
-    if (!targetStatusId || !statuses || !activeTaskItem) return;
-    if (activeTaskItem.issue_type === 'bug') return;
-    const targetStatus = statuses.find((s) => s.id === targetStatusId);
-    if (!shouldPromoteToBug(targetStatus?.label)) return;
-    try {
-      await tasksUtils.details.update(taskId, { issue_type: 'bug' });
-      setTasks((prev) =>
-        prev.map((item) =>
-          item.id === taskId ? { ...item, issue_type: 'bug' } : item
-        )
-      );
-      toast({
-        title: 'Auto-promoted to Bug',
-        description: `Moved to "${targetStatus?.label}" — issue type updated to Bug.`,
-      });
-    } catch {
-      // Non-blocking secondary update
-    }
-  };
-
   const handleDragEnd = async (
     event: DragEndEvent,
     tasks: ITaskWithOptions[],
-    setTasks: SetTasksFunction,
-    statuses?: IStatus[]
+    setTasks: SetTasksFunction
   ) => {
     const { active, over } = event;
     setActiveTask(null);
@@ -569,7 +540,6 @@ export const useBoardDragAndDrop = () => {
       over.data.current?.type === 'column'
         ? (over.id as string)
         : overColumnId || (over.data.current?.task?.status_id as string) || null;
-    const sourceColumnId = active.data.current?.task?.status_id as string | undefined;
 
     const context: DragTaskContext = {
       tasks,
@@ -606,16 +576,6 @@ export const useBoardDragAndDrop = () => {
       } else {
         await handlePriorityColumnDrag(context);
       }
-    }
-
-    if (targetColumnId && sourceColumnId !== targetColumnId) {
-      await maybePromoteToBug(
-        active.id as string,
-        targetColumnId,
-        active.data.current?.task as ITaskWithOptions | undefined,
-        setTasks,
-        statuses
-      );
     }
   };
 
